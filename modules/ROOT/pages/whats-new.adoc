@@ -1,10 +1,52 @@
 = What's New?
 :page-toclevels: 2
 
-Couchbase Kubernetes Operator 2.9 was released in December 2025.
-New features and improvements are described below.
+New features and improvements in Couchbase Kubernetes Operator 2.10 and 2.9 are described below.
 
 For information about fixed and known issues, see the xref:release-notes.adoc[Release Notes].
+
+[#whats-new-2100]
+== New Features and Enhancements in 2.10
+
+Couchbase Kubernetes Operator 2.10 adds support for Couchbase Server 8.5, and makes its new features configurable through Operator resources.
+
+[#support-for-server-85]
+=== Support for Couchbase Server 8.5 Features
+
+Couchbase Server 8.5 introduces several features, listed in xref:server:introduction:whats-new.adoc[What's New in Version 8.5].
+Operator 2.10 supports the following.
+Each requires Couchbase Server 8.5.0 or later on every node in the cluster, and the Dynamic Admission Controller rejects them on earlier versions.
+
+* *Continuous backup and point-in-time recovery:* Set xref:resource/couchbasebucket.adoc#couchbasebuckets-spec-continuousbackup[`couchbasebuckets.spec.continuousBackup`] to write a bucket's changes continuously to a volume or to object storage.
+Continuous backup is available for buckets that use the `magma` storage backend and have change history enabled through `spec.historyRetention`.
+To recover to a point in time, set xref:resource/couchbasebackuprestore.adoc#couchbasebackuprestores-spec-continuousbackup[`couchbasebackuprestores.spec.continuousBackup`] on a `CouchbaseBackupRestore` resource.
+A point-in-time recovery requires the `operator-backup` image 1.7.0 or later.
+
+* *Write once, read many (WORM) backups:* Set xref:resource/couchbasebackup.adoc#couchbasebackups-spec-worm[`couchbasebackups.spec.worm`] to lock each backup against deletion for a compliance period of 3 days to 100 years.
+WORM backups need cloud object storage with versioning and object locking enabled on the storage bucket, and cannot be combined with the `periodicMerge` strategy or with snapshot backups.
+The compliance period is fixed when the backup repository is created.
+
+* *KV rate limiting:* Enable rate limiting for the cluster with xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-cluster-data-kvthrottle[`couchbaseclusters.spec.cluster.data.kvThrottle`], then give each bucket a guaranteed throughput with xref:resource/couchbasebucket.adoc#couchbasebuckets-spec-throttlereserved[`spec.throttleReserved`] and a ceiling with xref:resource/couchbasebucket.adoc#couchbasebuckets-spec-throttlehardlimit[`spec.throttleHardLimit`].
+Rate limiting stops a busy bucket from using the resources that other buckets on the same data nodes need.
+
+* *File-based rebalance:* During a rebalance, the Data Service can copy vBucket files directly between nodes rather than streaming the data over DCP.
+File-based rebalance is on by default in Couchbase Server 8.5.
+Use xref:resource/couchbasebucket.adoc#couchbasebuckets-spec-dataservicerebalancetype[`spec.dataServiceRebalanceType`] to choose the method for a bucket, xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-cluster-rebalance-filebasedmovespernode[`couchbaseclusters.spec.cluster.rebalance.fileBasedMovesPerNode`] to set how many file-based moves each node runs at once, and the xref:reference-annotations.adoc#cao-couchbase-comdataservicefilebasedrebalanceenabled[`cao.couchbase.com/dataServiceFileBasedRebalanceEnabled`] annotation to turn the feature off for the cluster.
+
+* *Seamless XDCR credential changes:* When you change the credentials for an XDCR remote cluster before the remote cluster accepts them, the Operator stages the new credentials in Couchbase Server instead of applying them.
+Couchbase Server keeps using the current credentials, and switches to the staged ones when the current credentials stop working, so replications keep running while you rotate credentials on the remote cluster.
+For more information, see xref:howto-xdcr.adoc#change-remote-cluster-credentials[Change Remote Cluster Credentials].
+
+[#upgrade-to-server-85]
+=== Upgrading to Couchbase Server 8.5
+
+These defaults and settings change when a cluster upgrades to Couchbase Server 8.5:
+
+* `couchbaseclusters.spec.cluster.autoFailoverMaxCount` is deprecated in Couchbase Server 8.5.
+The Dynamic Admission Controller returns a warning when the field is set on an 8.5 cluster.
+* Application telemetry is enabled by default from Couchbase Server 8.5.
+To opt out, set `couchbaseclusters.spec.cluster.appTelemetry.enabled` to `false`.
+* File-based rebalance is enabled by default from Couchbase Server 8.5, once every node runs 8.5.
 
 [#whats-new-290]
 == New Features and Enhancements in 2.9
@@ -71,5 +113,5 @@ You can specify a merge schedule on the CouchbaseBackup resource.
 
 == More Information
 
-* xref:server:introduction:whats-new.adoc[What's New in Couchbase Server Version 8.0]
+* xref:server:introduction:whats-new.adoc[What's New in Couchbase Server]
 * xref:server:release-notes:relnotes.adoc[Couchbase Server Release Notes Version 8.0]
