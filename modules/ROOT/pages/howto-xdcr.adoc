@@ -456,6 +456,27 @@ The options are mutually exclusive so you either replicate the entirety into a s
 <.> An example of a regex to apply to the data.
 This is obviously data dependent and not something that can be validated by the operator.
 
+[#change-remote-cluster-credentials]
+== Change Remote Cluster Credentials
+
+To change the credentials the local cluster uses to connect to a remote cluster, update the secret named by xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-xdcr-remoteclusters-authenticationsecret[`couchbaseclusters.spec.xdcr.remoteClusters.authenticationSecret`], or the client certificate in xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-xdcr-remoteclusters-tls-secret[`couchbaseclusters.spec.xdcr.remoteClusters.tls.secret`], or point either field at a new secret.
+
+With Couchbase Server 8.5.0 or later on every node, the Operator changes credentials without interrupting replication:
+
+. The Operator tries the new credentials against the remote cluster.
+If the remote cluster accepts them, the Operator applies them straight away.
+. If the remote cluster does not accept them yet, the Operator stages them.
+Couchbase Server keeps replicating with the current credentials, and switches to the staged credentials when the current ones stop working on the remote cluster.
+The Operator raises a `RemoteClusterUpdated` event with the message `XDCR remote cluster <name> credentials staged, pending promotion by Couchbase Server`.
+
+For example, to rotate a password, update the secret on the local cluster first, and then change the password of the user on the remote cluster.
+
+Staging applies to a change of credentials of the same kind: a new username and password, or a new client certificate.
+A change from a username and password to a client certificate, or the reverse, is applied directly.
+
+Each remote cluster must use a single authentication method: either `authenticationSecret`, or a client certificate and key in `tls.secret`.
+The Dynamic Admission Controller rejects a remote cluster that sets both, or neither.
+
 == Further Reading
 
 * xref:resource/couchbasereplication.adoc[`CouchbaseReplication` resource reference]
