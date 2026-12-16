@@ -41,6 +41,8 @@ spec:
 <.> The only required field to enable automated backup is xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-backup-managed[`couchbaseclusters.spec.backup.managed`].
 
 <.> If the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-backup-image[`couchbaseclusters.spec.backup.image`] field is left unspecified, then it will be automatically populated with the most recent container image that was available when the installed version of the Kubernetes Operator was released.
+Operator 2.10 and later requires the `operator-backup` image version 1.7.0 or later.
+With an older image, the backup status is not updated and scheduled incremental backups are not created.
 The default image for open source Kubernetes comes from https://hub.docker.com/r/couchbase/operator-backup[Docker Hub^], and the default image for OpenShift comes from the https://access.redhat.com/containers/#/vendor/couchbase[Red Hat Container Catalog^].
 +
 When running on Red Hat OpenShift, you will want to modify this to use the Red Hat Container Catalog image.
