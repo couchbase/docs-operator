@@ -8,7 +8,7 @@
 :prometheus-version: 1.0.8
 :logging-version: fluent-bit:1.2.3
 :logging-helper: busybox:1.32.1
-:backup-version: 1.4.2
+:backup-version: 1.7.0
 :sgw-version: 2.8.3-enterprise
 :helm-repo: couchbase/couchbase-operator
 :helm-branch: 2.8.x
