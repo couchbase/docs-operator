@@ -1,7 +1,7 @@
 = Annotation Documentation
 
 [abstract]
-Couchbase Operator uses special annotations to configure specific resources.
+The Operator uses special annotations to configure specific resources.
 
 == Bucket Backend Configuration
 === Managed Buckets
@@ -13,7 +13,7 @@ Defaults to `couchstore`, accepts either `couchstore` or `magma`.
 === Unmanaged Buckets
 ==== `cao.couchbase.com/buckets.targetUnmanagedBucketStorageBackend`
 Used to force a storage backend on all buckets in a Couchbase Cluster. This configuration only takes action if bucket management is disabled.
-When configured the Couchbase Operator will attempt to force all buckets in a cluster to a particular storage backend.
+When configured the Operator will attempt to force all buckets in a cluster to a particular storage backend.
 The storage backend setting of each bucket is updated on the next reconcile, even if bucket migration routines are not enabled. However, the existing data is only rebuilt using the new backend once each node is swap-rebalanced or fully recovered, which the Operator does for a migration only when bucket migration routines are enabled.
 To enable them, set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] to `true`.
 This config is only used with Couchbase Server 7.6.0+.
@@ -44,16 +44,16 @@ This annotation cannot be added to an existing bucket and should not be used for
 == Cluster Scheduling
 === Rescheduling To Different Server Groups On Failed Scheduling
 ==== `cao.couchbase.com/rescheduleDifferentServerGroup`
-Used to allow Couchbase Operator to attempt to reschedule a pod to a different server group if the pod fails to schedule on the original server group.
-By default Couchbase Operator will continue to try to schedule the pod on the original server group if it fails to schedule.
+Used to allow the Operator to attempt to reschedule a pod to a different server group if the pod fails to schedule on the original server group.
+By default the Operator will continue to try to schedule the pod on the original server group if it fails to schedule.
 With this annotation applied to a cluster the operator will try to schedule the pod to a different server group that has the same number of Couchbase Pods in it as the original server group. This is to ensure that the cluster remains balanced across the server groups.
 This is a best effort attempt and may not always succeed. If there are no server groups with the same number of pods as the original server group the pod will be scheduled on the original server group.
 Accepts either `true` or `false`.
 
 === Server Group Shuffling
 ==== `cao.couchbase.com/shuffleServerGroups`
-Used to allow Couchbase Operator to shuffle the order that pods are scheduled to defined server groups.
-By default Couchbase Operator will schedule pods to server groups in lexical order.
+Used to allow the Operator to shuffle the order that pods are scheduled to defined server groups.
+By default the Operator will schedule pods to server groups in lexical order.
 The shuffling is pseudo-random and is based on the cluster name and namespace, so the same cluster/namespace combination will always shuffle the server groups in the same order.
 Accepts either `true` or `false`.
 

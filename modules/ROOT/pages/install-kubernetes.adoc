@@ -2,7 +2,7 @@
 :page-aliases: install-admission-controller, list-and-describe
 
 [abstract]
-This guide walks through the recommended procedure for installing the Couchbase Kubernetes Operator on an open source Kubernetes cluster that has _RBAC enabled_.
+This guide walks through the recommended procedure for installing the {product-name} on an open source Kubernetes cluster that has _RBAC enabled_.
 
 [IMPORTANT]
 ====
@@ -33,7 +33,7 @@ All commands in this guide are run as a system administrator account; they requi
 There are numerous certified Kubernetes offerings that are conformant to the https://www.cncf.io/certification/software-conformance/[CNCF Certified Kubernetes program^].
 This program ensures that every vendor’s version of Kubernetes supports the required APIs, as do open source community versions.
 
-Couchbase runs its own certification suites on the most widely used vendors to ensure the Couchbase Kubernetes Operator is fully compatible and supported.
+Couchbase runs its own certification suites on the most widely used vendors to ensure the {product-name} is fully compatible and supported.
 
 The following certified Kubernetes hosted vendors are supported by the Kubernetes Operator:
 

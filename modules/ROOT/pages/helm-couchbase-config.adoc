@@ -62,7 +62,7 @@ The Couchbase Chart is capable of installing the Operator, Admission Controller,
 [#install]
 === `couchbaseOperator`
 
-This field specifies whether or not the Couchbase Kubernetes Operator will be installed.
+This field specifies whether or not the {product-name} will be installed.
 
 [cols="1",options="header"]
 |===

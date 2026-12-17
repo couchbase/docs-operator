@@ -5,7 +5,7 @@ include::partial$constants.adoc[]
 [abstract]
 The Kubernetes Operator supports several popular Kubernetes environments and cloud-native utilities.
 
-To install the Couchbase Kubernetes Operator, all you need is a Kubernetes or OpenShift cluster running one of the <<kubernetes-platform-compatibility,compatible versions listed below>>.
+To install the {product-name}, all you need is a Kubernetes or OpenShift cluster running one of the <<kubernetes-platform-compatibility,compatible versions listed below>>.
 
 NOTE: For all supported software versions listed on this page, maintenance/patch releases (x.x**.X**) inherit the same support level, unless noted otherwise.
 
@@ -70,7 +70,7 @@ This release supports the following versions of the Couchbase Fluent Bit image f
 [#table-fluent-bit-compatibility,cols="1,1",options="header"]
 
 |===
-| Couchbase Operator Version
+| Operator Version
 | Supported Couchbase Fluent Bit Versions
 
 | 2.6.0
@@ -106,7 +106,7 @@ This release supports the following Kubernetes platforms:
 | 4.18 - 4.20
 |===
 
-The following diagrams depict Couchbase Operator compatibility with Kubernetes and OpenShift platforms, and can be used to calculate upgrade paths:
+The following diagrams depict Operator compatibility with Kubernetes and OpenShift platforms, and can be used to calculate upgrade paths:
 
 .Kubernetes and Red Hat OpenShift Compatibility
 image:compatibility-kubernetes.png[]
@@ -137,7 +137,7 @@ This release supports the following managed Kubernetes services and utilities:
 == Persistent Volume Compatibility
 
 Persistent volumes are mandatory for production deployments.
-The Couchbase Operator is designed to work with any CSI-compliant storage driver and compatibility with different CSI implementations can be validated using the xref:concept-platform-certification.adoc[Operator Self-Certification Lifecycle] tooling.
+The Operator is designed to work with any CSI-compliant storage driver and compatibility with different CSI implementations can be validated using the xref:concept-platform-certification.adoc[Operator Self-Certification Lifecycle] tooling.
 Review the Kubernetes Operator xref:best-practices.adoc#persistent-volumes-best-practices[best practices] for more information about cluster supportability requirements.
 
 == Hardware Requirements

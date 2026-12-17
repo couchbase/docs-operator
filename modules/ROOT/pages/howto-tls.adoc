@@ -65,7 +65,7 @@ spec:
 additional root CAs are added here.
 
 == PKCS12 Support
-As of 2.7.0 and with server version 7.6.0+, Couchbase Operator now supports PKCS12 formatted server certs. This must be accompanied in a secret with the password to extract the .p12 file.
+As of 2.7.0 and with server version 7.6.0+, the Operator now supports PKCS12 formatted server certs. This must be accompanied in a secret with the password to extract the .p12 file.
 The secret must be formatted as such:
 
 [source, yaml]
