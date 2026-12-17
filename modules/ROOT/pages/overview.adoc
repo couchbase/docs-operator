@@ -75,6 +75,7 @@ You define each remote cluster and replication in Kubernetes resources, and the 
 You define backup schedules and restores in Kubernetes resources, and the Operator runs them as jobs.
 To recover a bucket to a point in time, use xref:whats-new.adoc#support-for-server-85[continuous backup] together with your scheduled backups.
 Continuous backup writes the bucket's changes continuously to a volume or to object storage.
+To back up and restore a large cluster faster, use xref:concept-backup.adoc#snapshot-backups[snapshot backups], which capture its volumes with your storage provider's snapshots.
 
 * xref:concept-backup.adoc[]
 * xref:howto-backup.adoc[]

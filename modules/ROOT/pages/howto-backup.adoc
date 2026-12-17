@@ -1017,3 +1017,234 @@ spec:
     size: 20Gi
     storageClassName: "default"
 ----
+
+[#snapshot-backup-and-restore]
+== Snapshot Backup and Restore
+
+A snapshot backup captures the persistent volumes of the whole cluster with Container Storage Interface (CSI) volume snapshots.
+To decide between a snapshot backup and an archive backup, see xref:concept-backup.adoc#snapshot-backups[Snapshot Backups].
+
+=== Before You Begin
+
+* Set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-backup-managed[`couchbaseclusters.spec.backup.managed`] to `true`.
+Snapshot backups do not use the `operator-backup` image or the backup service account.
+* Use a storage class whose CSI driver supports volume snapshots.
+* Install the https://github.com/kubernetes-csi/external-snapshotter[CSI external snapshotter^], which provides the `snapshot.storage.k8s.io/v1` API.
+* Create a `VolumeSnapshotClass` for the CSI driver.
+* Give every server class a `default` volume in xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-servers-volumemounts[`couchbaseclusters.spec.servers.volumeMounts`].
+For more information, see xref:howto-persistent-volumes.adoc[].
+* To restore a snapshot backup, run Couchbase Server 7.6.4 or later.
+
+=== Configure a Snapshot Backup
+
+To schedule snapshot backups, create a `CouchbaseBackup` resource that sets `spec.snapshotBackup`:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackup
+metadata:
+  name: my-snapshot-backup # <.>
+spec:
+  backupRetention: 168h # <.>
+  snapshotBackup:
+    schedule: "0 3 * * *" # <.>
+    volumeSnapshotClassName: my-snapshot-class # <.>
+----
+
+<.> Use a name of 57 characters or fewer.
+
+<.> xref:resource/couchbasebackup.adoc#couchbasebackups-spec-backupretention[`couchbasebackups.spec.backupRetention`] sets how long to keep each run and its snapshots.
+The default is `720h`, which is 30 days.
+
+<.> xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-schedule[`couchbasebackups.spec.snapshotBackup.schedule`] is a cron schedule.
+To take one backup straight away, leave out this field.
+
+<.> xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-volumesnapshotclassname[`couchbasebackups.spec.snapshotBackup.volumeSnapshotClassName`] is the `VolumeSnapshotClass` to use.
+
+Snapshot backups do not use the `strategy`, `full`, `incremental`, or `size` fields.
+To protect backups with xref:resource/couchbasebackup.adoc#couchbasebackups-spec-worm[`couchbasebackups.spec.worm`], use an archive backup.
+
+You can also set these fields in `spec.snapshotBackup`:
+
+[cols="2,1,3",options="header"]
+|===
+| Field | Default | Description
+
+| xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-maxskew[`maxSkew`]
+| `10s`
+| The longest time allowed between the first and last snapshot in a run
+
+| xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-maxretries[`maxRetries`]
+| `3`
+| How many times to retry an invalid run.
+After that, the Operator waits for the next scheduled time.
+For a backup without a schedule, create a new `CouchbaseBackup` resource to try again.
+
+| xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-retryinterval[`retryInterval`]
+| `5m`
+| The shortest time between the start of an invalid run and the next attempt
+
+| xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-readytimeout[`readyTimeout`]
+| `2h`
+| How long to wait for the snapshots to be ready to use
+
+| xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-volumegroupsnapshotclassname[`volumeGroupSnapshotClassName`]
+| None
+| The `VolumeGroupSnapshotClass` to use, to capture all the volumes as one group.
+Set `volumeSnapshotClassName` as well.
+The CSI driver must support group snapshots, and the cluster must have the `groupsnapshot.storage.k8s.io/v1beta1` API.
+|===
+
+[#check-a-snapshot-backup-run]
+=== Check a Snapshot Backup Run
+
+The Operator creates a `CouchbaseSnapshotBackupRun` resource for each run.
+To list the runs, use the following command:
+
+[source,console]
+----
+$ kubectl get couchbasesnapshotbackupruns
+----
+
+The `PHASE` column shows the state of each run:
+
+`InProgress`:: The Operator is taking the snapshots, or waiting for them to be ready.
+`Complete`:: The run is ready to restore.
+`Invalid`:: The run failed a check. Choose another run to restore.
+
+To find out why a run is invalid, read its `status.reason` and `status.message` fields:
+
+[source,console]
+----
+$ kubectl get couchbasesnapshotbackuprun my-snapshot-backup-x7k2p -o jsonpath='{.status.reason}: {.status.message}'
+----
+
+[cols="1,2,2",options="header"]
+|===
+| Reason | Meaning | What to do
+
+| `CaptureFailed`
+| The snapshots were not created
+| Read the message. Check that every server class has a `default` volume.
+
+| `SnapshotFailed`
+| The run's group snapshot no longer exists
+| Check whether something outside the Operator deletes snapshots.
+
+| `NoSnapshots`
+| The run's snapshots were not found
+| Check whether something outside the Operator deletes snapshots.
+
+| `ClusterChanged`
+| The cluster changed while the snapshots were taken
+| Schedule backups for a time when the cluster is stable.
+
+| `SkewExceeded`
+| The snapshots were taken further apart than `maxSkew`
+| Increase `maxSkew`, which allows a larger time difference between volumes. If your CSI driver supports group snapshots, use them instead.
+
+| `TimedOut`
+| The snapshots were not ready within `readyTimeout`
+| Check that the `VolumeSnapshotClass` exists and read the message. For large volumes, increase `readyTimeout`.
+
+| `ClusterStateUnknown`
+| The Operator could not check the cluster soon enough after the snapshots were taken
+| Check that the Operator is running and can connect to the cluster.
+|===
+
+The Operator also raises a Kubernetes event when a run is completed or is invalid.
+
+[#restore-a-snapshot-backup]
+=== Restore a Snapshot Backup
+
+You restore a snapshot backup into a hibernated cluster in the same namespace.
+The cluster can be a new one, or an existing one that you want to roll back.
+A new cluster can have a different name, so the original cluster can keep running.
+
+[WARNING]
+====
+A restore deletes the volumes of the target cluster and replaces them with the volumes from the backup.
+This is permanent.
+====
+
+. Check that the target cluster meets the <<snapshot-restore-requirements,requirements>>.
+
+. Choose a `Complete` run to restore. See <<check-a-snapshot-backup-run>>.
+
+. Hibernate the target cluster.
++
+--
+* For a new cluster, create the `CouchbaseCluster` resource with xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-hibernate[`couchbaseclusters.spec.hibernate`] set to `true`.
+* For an existing cluster, set the same field to `true`.
+For more information, see xref:concept-hibernation.adoc[].
+--
+
+. Create a `CouchbaseSnapshotBackupRestore` resource:
++
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseSnapshotBackupRestore
+metadata:
+  name: my-snapshot-restore
+spec:
+  backupName: my-snapshot-backup # <.>
+  runName: my-snapshot-backup-x7k2p # <.>
+  target:
+    name: my-cluster # <.>
+    acknowledgeDataLoss: true # <.>
+----
++
+<.> The `CouchbaseBackup` resource that created the run.
+<.> The `CouchbaseSnapshotBackupRun` resource to restore.
+<.> The cluster to restore into.
+<.> Required if the target cluster has ever run, because the restore replaces its data.
+For a new cluster, leave out xref:resource/couchbasesnapshotbackuprestore.adoc#couchbasesnapshotbackuprestores-spec-target-acknowledgedataloss[`acknowledgeDataLoss`].
++
+To have the restore start the cluster for you, also set xref:resource/couchbasesnapshotbackuprestore.adoc#couchbasesnapshotbackuprestores-spec-startclusterwhenready[`couchbasesnapshotbackuprestores.spec.startClusterWhenReady`] to `true`, and go straight to the last step.
+
+. Wait for the restore to reach the `ReadyToStart` phase:
++
+[source,console]
+----
+$ kubectl get couchbasesnapshotbackuprestore my-snapshot-restore
+----
++
+Keep the target cluster hibernated until then.
+If you start it while the restore is replacing its volumes, the restore fails, and you need to hibernate the cluster and create a new restore.
+
+. To start the cluster, set `couchbaseclusters.spec.hibernate` to `false`.
+
+. Wait for the restore to reach the `Complete` phase.
+
+If the phase is `Failed`, read the reason in `status.failureReason` and fix the cause.
+Then hibernate the cluster if it is running, and create a new restore.
+
+[#snapshot-restore-requirements]
+=== Requirements for the Target Cluster
+
+The target cluster must match the cluster that you backed up in these ways:
+
+* *Couchbase Server version:* 7.6.4 or later, and either the version that you backed up or one that you can upgrade to from it.
+The backup must be from version 7.2.0 or later.
+* *Server classes:* the same names, with the same volume mounts.
+* *Server groups:* each server class includes the server groups and availability zones that its pods were in.
+* *TLS:* turned on if it was on in the backup, and off if it was off.
+* *Index storage mode:* the same, if the cluster runs the Index Service.
+* *Administrator username:* the same.
+The password can be different.
+
+The number of nodes can be different.
+The Operator restores every node in the backup, then adds or removes nodes to match the target cluster.
+
+Before you restore:
+
+* *Create the bucket, scope, and collection resources.*
+When the Operator manages buckets, it deletes any restored bucket, scope, or collection that has no matching resource.
+To restore without them, and lose that data, set xref:resource/couchbasesnapshotbackuprestore.adoc#couchbasesnapshotbackuprestores-spec-target-acknowledgebucketgap[`couchbasesnapshotbackuprestores.spec.target.acknowledgeBucketGap`] to `true`.
+* *Turn off continuous backup for each bucket in the backup.*
+After the restore, give the bucket a new continuous backup location before you turn it on again.
+This keeps the history from before and after the restore separate.
+* *Finish any migration.*
+Remove `couchbaseclusters.spec.migration` from the target cluster.
