@@ -2,7 +2,7 @@
 :page-aliases: upgrading-the-operator
 :tabs:
 
-Upgrading the Couchbase Kubernetes Operator is a five-step process:
+Upgrading the {product-name} is a five-step process:
 
 - <<download-operator, Step 1: Download the New Operator Package>>
 - <<uninstall-operator, Step 2: Uninstall the Old DAC and Operator>>
@@ -16,7 +16,7 @@ For guidance on Operator Rollbacks:
 
 [IMPORTANT]
 ====
-When upgrading Couchbase Operator, you must use the uninstaller from the same version of the software you used to install it, then use the newer installer to upgrade.
+When upgrading the Operator, you must use the uninstaller from the same version of the software you used to install it, then use the newer installer to upgrade.
 
 For example:
 
@@ -140,7 +140,7 @@ $ oc apply -f crd.yaml
 
 Occasionally, it may be necessary to add new attributes to one or more of the CRDs that may impact your cluster if the equivalent settings have been modified from the default.
 
-For example, if a setting was omitted in CAO, then later added, there is a chance that a cluster already has that value set directly by an administrator -- if not added to the Custom Resource then the Operator will set it to its default value during reconciliation.
+For example, if a setting was omitted in the Operator, then later added, there is a chance that a cluster already has that value set directly by an administrator -- if not added to the Custom Resource then the Operator will set it to its default value during reconciliation.
 
 Please refer to the Release Notes and add any new items to your existing resources if you have already set them directly.
 
@@ -158,12 +158,12 @@ While Operator releases are thoroughly tested, there may be scenarios where you 
 
 [IMPORTANT]
 ====
-Rollbacks are only supported between maintenance versions of the Couchbase Operator due to CRD changes between versions that break backwards compatibility. Rollbacks across major or minor versions are not supported (major.minor.maintenance). For example, 2.9.3 can be rolled back to 2.9.1, but 2.10.0 cannot be rolled back to 2.9.4.
+Rollbacks are only supported between maintenance versions of the Operator due to CRD changes between versions that break backwards compatibility. Rollbacks across major or minor versions are not supported (major.minor.maintenance). For example, 2.9.3 can be rolled back to 2.9.1, but 2.10.0 cannot be rolled back to 2.9.4.
 ====
 
 === Step 1: Hibernate the Clusters
 
-All clusters managed by the Couchbase Operator being rolled back must be hibernated:
+All clusters managed by the Operator being rolled back must be hibernated:
 
 [source,yaml]
 ----
@@ -202,7 +202,7 @@ spec:
 
 === Step 3: Wake the Clusters
 
-Once the Couchbase Operator pod has been redeployed, wake the clusters we hibernated earlier by reversing the hibernation field change:
+Once the Operator pod has been redeployed, wake the clusters we hibernated earlier by reversing the hibernation field change:
 
 [source,yaml]
 ----

@@ -1,5 +1,4 @@
 = Introduction
-:product-name: Couchbase Kubernetes Operator
 
 The {product-name} deploys and runs Couchbase Server Enterprise Edition on Kubernetes, including Red Hat OpenShift.
 You describe the cluster you want in Kubernetes resources.
@@ -11,6 +10,9 @@ An Operator manages the Couchbase clusters in its own namespace or, if you deplo
 To replicate data between clusters in different Kubernetes clusters, use <<multi-cluster-replication,cross datacenter replication (XDCR)>>.
 
 To find the pages to read first, see <<where-to-start>>.
+
+{product-name} was formerly called Couchbase Autonomous Operator.
+The `cao` command and the `couchbase-autonomous-operator` download package keep their names.
 
 == What the Operator Automates
 

@@ -217,7 +217,7 @@ data:
 <.> Server uses the Operator generated private key to decrypt the passphrase.
 
 As a result, the `passphrase.sh` script allows transport of the original TLS passphrase on an as needed basis to Couchbase Server without any network exposure.
-This deployment strategy ensures that eavesdroppers between Couchbase Operator and Couchbase Server cannot capture the passphrase.
+This deployment strategy ensures that eavesdroppers between the Operator and Couchbase Server cannot capture the passphrase.
 Note that this intermediate encryption is necessary since the Operator cannot yet securely communicate with Server since this setup processes is required to load the initial certificates.
 
 An additional benefit of this design is that it protects the passphrase from being uncovered in the event that Couchbase Server is compromised.

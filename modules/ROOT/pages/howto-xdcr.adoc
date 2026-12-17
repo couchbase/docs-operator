@@ -56,7 +56,7 @@ spec:
   remoteBucket: destination
 ----
 
-<.> The resource is labeled with `replication:from-my-cluster-to-remote-cluster` to avoid any ambiguity because by default the Couchbase Autonomous Operator selects all `CouchbaseReplication` resources in the namespace and apply them to all remote clusters.
+<.> The resource is labeled with `replication:from-my-cluster-to-remote-cluster` to avoid any ambiguity because by default the Operator selects all `CouchbaseReplication` resources in the namespace and apply them to all remote clusters.
 The label is specific to the source cluster and target cluster.
 
 Define a remote cluster on the local resource:
@@ -339,7 +339,7 @@ The hostname is calculated as per the xref:howto-client-sdks.adoc#ip-based-addre
 == Scopes and collections support
 
 With Couchbase Server version 7 and greater, scope and collections support is now present for XDCR.
-The Couchbase Kubernetes Operator fully supports the various options available to the Couchbase Server version it's running with, full details can be found in the xref:server:manage:manage-xdcr/replicate-using-scopes-and-collections.html[official documentation].
+The {product-name} fully supports the various options available to the Couchbase Server version it's running with, full details can be found in the xref:server:manage:manage-xdcr/replicate-using-scopes-and-collections.html[official documentation].
 
 [NOTE]
 ====

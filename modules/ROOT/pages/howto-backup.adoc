@@ -923,7 +923,7 @@ The `staging` folder does not need to be created manually by the user.
 
 === Backup and Restore to Compatible Cloud Object Stores
 
-If you are using Couchbase Operator version 2.4.0 or higher, and Couchbase Operator Backup 1.3.2 version or higher, the ability to backup/restore using a compatible cloud store is available.
+If you are using {product-name} version 2.4.0 or higher, and Couchbase Operator Backup 1.3.2 version or higher, the ability to backup/restore using a compatible cloud store is available.
 Please see xref:server:backup-restore:cbbackupmgr-cloud.adoc#compatible-object-stores[Compatible Object Stores] for limitations.
 
 Users wishing to use a compatible store should set xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-endpoint-url[`couchbasebackups.spec.objectStore.endpoint.url`] to the host/address of the object store.
@@ -968,7 +968,7 @@ data:
 ----
 
 === Backup and Restore with Ephemeral Staging
-If you are using Couchbase Operator version 2.4.0 or higher, and Couchbase Operator Backup 1.3.2 version or higher, the ability to backup/restore using a link:https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes[generic ephemeral volumes^] volume is available.
+If you are using {product-name} version 2.4.0 or higher, and Couchbase Operator Backup 1.3.2 version or higher, the ability to backup/restore using a link:https://kubernetes.io/docs/concepts/storage/ephemeral-volumes/#generic-ephemeral-volumes[generic ephemeral volumes^] volume is available.
 This can only be used when backing up or restoring from a remote cloud store and may be useful for high availability setups.
 To enable ephemeral staging volumes for backup set xref:resource/couchbasebackup.adoc#couchbasebackups-spec-ephemeralvolume[`couchbasebackups.spec.ephemeralVolume`] to true, defaults to false.
 Both xref:resource/couchbasebackup.adoc#couchbasebackups-spec-storageclassname[`couchbasebackups.spec.storageClassName`] and xref:resource/couchbasebackup.adoc#couchbasebackups-spec-size[`couchbasebackups.spec.size`] will apply to the ephemeral PVC.

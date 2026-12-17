@@ -1,16 +1,16 @@
-= Release Notes for Couchbase Kubernetes Operator 2.9
+= Release Notes for {product-name} 2.9
 :page-toclevels: 2
 
-This page summarizes the fixes and known issues in Couchbase Kubernetes Operator 2.9.x, and links to the associated issues.
+This page summarizes the fixes and known issues in {product-name} 2.9.x, and links to the associated issues.
 
 == New Features
 
-For information about new features and major improvements made in Couchbase Kubernetes Operator 2.9, see xref:whats-new.adoc[What's New].
+For information about new features and major improvements made in {product-name} 2.9, see xref:whats-new.adoc[What's New].
 
 [#release-294]
 == Release 2.9.4 (October 2026)
 
-Couchbase Kubernetes Operator 2.9.4 was released in October 2026.
+{product-name} 2.9.4 was released in October 2026.
 This release contains fixes to issues.
 
 [#fixed-issues-v294]
@@ -34,7 +34,7 @@ Fixed an issue where deleting a replication and its remote cluster out of order 
 [#release-293]
 == Release 2.9.3 (September 2026)
 
-Couchbase Kubernetes Operator 2.9.3 was released in September 2026.
+{product-name} 2.9.3 was released in September 2026.
 This release contains fixes to issues.
 
 [#fixed-issues-v293]
@@ -94,7 +94,7 @@ Fixed network reconciliation failures and node-to-node encryption listener misma
 [#release-292]
 == Release 2.9.2 (May 2026)
 
-Couchbase Kubernetes Operator 2.9.2 was released in May 2026.
+{product-name} 2.9.2 was released in May 2026.
 This release contains fixes to issues.
 
 [#fixed-issues-v292]
@@ -116,7 +116,7 @@ DNS:*.<cluster>.<namespace>
 [#release-291]
 == Release 2.9.1 (April 2026)
 
-Couchbase Kubernetes Operator 2.9.1 was released in April 2026.
+{product-name} 2.9.1 was released in April 2026.
 This release contains fixes to issues.
 
 [#fixed-issues-v291]
@@ -172,7 +172,7 @@ Fixed an issue where creating a Memcached bucket could cause the Operator to fai
 
 *https://jira.issues.couchbase.com/browse/K8S-4436/[K8S-4436]*::
 
-Fixed an issue where upgrading the Couchbase Kubernetes Operator while the cluster is not fully upgraded causes the Operator to complete the cluster upgrade immediately.
+Fixed an issue where upgrading the {product-name} while the cluster is not fully upgraded causes the Operator to complete the cluster upgrade immediately.
 
 *https://jira.issues.couchbase.com/browse/K8S-4445/[K8S-4445]*::
 
@@ -302,7 +302,7 @@ If a bucket resource exists and the storage backend is manually changed via the 
 [#release-290]
 == Release 2.9 (December 2025)
 
-Couchbase Kubernetes Operator 2.9 was released in December 2025.
+{product-name} 2.9 was released in December 2025.
 This release contains fixes to issues and known issues.
 
 [#fixed-issues-v290]
@@ -452,7 +452,7 @@ For CouchbaseBuckets, now the default storage engine is `magma` and the vBucketC
 
 *https://jira.issues.couchbase.com/browse/K8S-4144/[K8S-4144]*::
 
-In the earlier versions of Couchbase Kubernetes Operator, the metrics port annotation `prometheus.io/port` was set to `8091`, even when TLS was enabled.
+In the earlier versions of {product-name}, the metrics port annotation `prometheus.io/port` was set to `8091`, even when TLS was enabled.
 It now correctly sets to `18091`.
 
 *https://jira.issues.couchbase.com/browse/K8S-4158/[K8S-4158]*::
@@ -487,7 +487,7 @@ Fixed an issue that caused upgrades to fail when image definitions used SHA256 d
 [#known-issues-29]
 === Known Issues in 2.9
 
-For Couchbase Kubernetes Operator 2.9 released in December 2025, these are the known issues that aren’t yet resolved.
+For {product-name} 2.9 released in December 2025, these are the known issues that aren’t yet resolved.
 
 *https://jira.issues.couchbase.com/browse/K8S-3839/[K8S-3839]*::
 
@@ -504,7 +504,7 @@ When running in mixed mode and before the upgrade to 8.0 completes, creating a M
 
 *https://jira.issues.couchbase.com/browse/K8S-4436/[K8S-4436]*::
 
-Upgrading the Couchbase Kubernetes Operator while the cluster is not fully upgraded causes the Operator to complete the cluster upgrade immediately.
+Upgrading the {product-name} while the cluster is not fully upgraded causes the Operator to complete the cluster upgrade immediately.
 
 *https://jira.issues.couchbase.com/browse/K8S-4445/[K8S-4445]*::
 

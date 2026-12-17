@@ -3,7 +3,7 @@
 
 == Operator Deployment
 
-The Couchbase Kubernetes Operator configuration is defined below.
+The {product-name} configuration is defined below.
 This is intended as a reference only, and you should prefer the use of the xref:tools/cao.adoc[`cao` utility] or xref:helm-setup-guide.adoc[Helm], as these will handle configuration for you and provide an abstraction layer, less prone to modification.
 
 IMPORTANT: Most of the fields in the Operator configuration should never be changed and it is recommended that you use the configuration as is. However, there are some exceptions noted below.
