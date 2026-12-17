@@ -65,7 +65,9 @@ With xref:concept-persistent-volumes.adoc[persistent volumes], the new pod reuse
 === Multi-Cluster Replication
 
 XDCR replicates data between Couchbase clusters in different Kubernetes clusters, for disaster recovery or to keep data close to its users.
+You can replicate in one direction, or in both directions for an active-active setup, including between on-premises and cloud clusters.
 You define each remote cluster and replication in Kubernetes resources, and the Operator configures them in Couchbase Server.
+To connect clusters through a single address, such as an OpenShift Route, use xref:howto-xdcr.adoc#cloud-native-gateway[XDCR with Cloud Native Gateway].
 
 * xref:howto-xdcr.adoc[]
 * xref:concept-couchbase-networking.adoc[]
