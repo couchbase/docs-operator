@@ -14,18 +14,20 @@ Defaults to `couchstore`, accepts either `couchstore` or `magma`.
 ==== `cao.couchbase.com/buckets.targetUnmanagedBucketStorageBackend`
 Used to force a storage backend on all buckets in a Couchbase Cluster. This configuration only takes action if bucket management is disabled.
 When configured the Couchbase Operator will attempt to force all buckets in a cluster to a particular storage backend.
-The storage backend setting of each bucket is updated on the next reconcile, even if bucket migration routines are not enabled. However, the existing data is only rebuilt using the new backend once each node is swap-rebalanced or fully recovered, which the Operator only does when bucket migration routines are enabled.
-To enable them, use the `cao.couchbase.com/buckets.enableBucketMigrationRoutines` annotation.
+The storage backend setting of each bucket is updated on the next reconcile, even if bucket migration routines are not enabled. However, the existing data is only rebuilt using the new backend once each node is swap-rebalanced or fully recovered, which the Operator does for a migration only when bucket migration routines are enabled.
+To enable them, set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] to `true`.
 This config is only used with Couchbase Server 7.6.0+.
 Accepts either `couchstore` or `magma`.
 
 === Bucket Migrations
 
 ==== `cao.couchbase.com/buckets.enableBucketMigrationRoutines`
-This annotation overrides the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] field.
+This annotation is deprecated.
+Use the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] field instead.
+If both are set, the annotation overrides the field.
 
 By default, bucket migration routines are not enabled as they will result in a swap-rebalance of every affected Couchbase node, or a failover and full recovery when the upgrade process is `InPlaceUpgrade`. This setting only controls whether the Operator cycles nodes to complete a migration. It does not prevent the bucket storage backend from being changed.
-When bucket migration routines are not enabled, a storage backend change is still applied to the bucket and the Dynamic Admission Controller returns a warning. Each node keeps its existing backend for that bucket until it is swap-rebalanced or fully recovered.
+When bucket migration routines are not enabled, a storage backend change is still applied to the bucket. The Dynamic Admission Controller returns a warning when you change a `CouchbaseBucket` resource or use `cao.couchbase.com/buckets.targetUnmanagedBucketStorageBackend`. Each node keeps its existing backend for that bucket until it is swap-rebalanced or fully recovered.
 Accepts either `true` or `false`.
 
 ==== `cao.couchbase.com/buckets.maxConcurrentPodSwaps`
@@ -70,7 +72,7 @@ Used to select how the operator replaces nodes during a xref:concept-upgrade.ado
 A rollback cannot be performed in place, so by default the operator swap rebalances: the replacement pod is created before the old one is removed, so the cluster peaks at its configured size plus `maxUpgradable` pods.
 Where there is no room to schedule those extra pods, the rollback stalls.
 `ConstrainedFailover` and `ConstrainedRebalanceOut` remove the node first instead, so the pod count does not exceed the configured cluster size.
-If neither the topology nor the bucket replicas allow a node to be removed safely, the Operator uses `SwapRebalance`.
+If the cluster topology or the bucket replicas do not allow a node to be removed safely, the Operator uses `SwapRebalance`.
 
 Accepts one of the following values:
 
