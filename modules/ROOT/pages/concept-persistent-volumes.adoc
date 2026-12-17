@@ -89,7 +89,7 @@ On Red Hat OpenShift you do not need to populate this field.
 
 == Local Persistent Volumes
 
-The Couchbase Operator and `CouchbaseCluster` resources can be configured to utilize local persistent volumes (LPV).  
+The Operator and `CouchbaseCluster` resources can be configured to utilize local persistent volumes (LPV).  
 Using LPV comes with risks and should be fully understood before attempting to run this configuration in a production cluster.  
 
 The first consideration is that upgrade is more resource intensive than using standard persistent volumes.  
