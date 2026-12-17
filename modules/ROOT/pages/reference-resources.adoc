@@ -13,17 +13,19 @@ The available resources can be listed with the following command:
 [source,console]
 ----
 kubectl api-resources | grep couchbase
-couchbaseautoscalers              cba          couchbase.com                  true         CouchbaseAutoscaler
-couchbasebackuprestores           cbrestore    couchbase.com                  true         CouchbaseBackupRestore
-couchbasebackups                  cbbackup     couchbase.com                  true         CouchbaseBackup
-couchbasebuckets                               couchbase.com                  true         CouchbaseBucket
-couchbaseclusters                 cbc          couchbase.com                  true         CouchbaseCluster
-couchbaseephemeralbuckets                      couchbase.com                  true         CouchbaseEphemeralBucket
-couchbasegroups                                couchbase.com                  true         CouchbaseGroup
-couchbasememcachedbuckets                      couchbase.com                  true         CouchbaseMemcachedBucket
-couchbasereplications                          couchbase.com                  true         CouchbaseReplication
-couchbaserolebindings                          couchbase.com                  true         CouchbaseRoleBinding
-couchbaseusers                                 couchbase.com                  true         CouchbaseUser
+couchbaseautoscalers              cba                   couchbase.com                  true         CouchbaseAutoscaler
+couchbasebackuprestores           cbrestore             couchbase.com                  true         CouchbaseBackupRestore
+couchbasebackups                  cbbackup              couchbase.com                  true         CouchbaseBackup
+couchbasebuckets                                        couchbase.com                  true         CouchbaseBucket
+couchbaseclusters                 cbc                   couchbase.com                  true         CouchbaseCluster
+couchbaseephemeralbuckets                               couchbase.com                  true         CouchbaseEphemeralBucket
+couchbasegroups                                         couchbase.com                  true         CouchbaseGroup
+couchbasememcachedbuckets                               couchbase.com                  true         CouchbaseMemcachedBucket
+couchbasereplications                                   couchbase.com                  true         CouchbaseReplication
+couchbaserolebindings                                   couchbase.com                  true         CouchbaseRoleBinding
+couchbasesnapshotbackuprestores   cbsnapbackuprestore   couchbase.com                  true         CouchbaseSnapshotBackupRestore
+couchbasesnapshotbackupruns       cbsnapbackuprun       couchbase.com                  true         CouchbaseSnapshotBackupRun
+couchbaseusers                                          couchbase.com                  true         CouchbaseUser
 ----
 
 Then to access documentation for a resource, take the name from the first column and use the "explain" functionality of `kubectl`:

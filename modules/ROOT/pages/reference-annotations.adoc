@@ -1,7 +1,7 @@
 = Annotation Documentation
 
 [abstract]
-Couchbase Operator uses special annotations to configure specific resources.
+The Operator uses special annotations to configure specific resources.
 
 == Bucket Backend Configuration
 === Managed Buckets
@@ -12,15 +12,22 @@ Defaults to `couchstore`, accepts either `couchstore` or `magma`.
 
 === Unmanaged Buckets
 ==== `cao.couchbase.com/buckets.targetUnmanagedBucketStorageBackend`
-Used to force a storage backend on all buckets in a Couchbase Cluster. This configuration only takes action if bucket management is disabled
-When configured the Couchbase Operator will attempt to force all buckets in a cluster to a particular storage backend.
-This config is only used with Couchbase Server 7.6.0.
+Used to force a storage backend on all buckets in a Couchbase Cluster. This configuration only takes action if bucket management is disabled.
+When configured the Operator will attempt to force all buckets in a cluster to a particular storage backend.
+The storage backend setting of each bucket is updated on the next reconcile, even if bucket migration routines are not enabled. However, the existing data is only rebuilt using the new backend once each node is swap-rebalanced or fully recovered, which the Operator does for a migration only when bucket migration routines are enabled.
+To enable them, set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] to `true`.
+This config is only used with Couchbase Server 7.6.0+.
 Accepts either `couchstore` or `magma`.
 
 === Bucket Migrations
 
 ==== `cao.couchbase.com/buckets.enableBucketMigrationRoutines`
-By default, bucket storage backend migrations are not enabled as they will result in a swap-rebalance of every effected couchbase node. This means changing the bucket storage backend will be prevented unless this annotation is set to "true".
+This annotation is deprecated.
+Use the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-buckets-enablebucketmigrationroutines[`couchbaseclusters.spec.buckets.enableBucketMigrationRoutines`] field instead.
+If both are set, the annotation overrides the field.
+
+By default, bucket migration routines are not enabled as they will result in a swap-rebalance of every affected Couchbase node, or a failover and full recovery when the upgrade process is `InPlaceUpgrade`. This setting only controls whether the Operator cycles nodes to complete a migration. It does not prevent the bucket storage backend from being changed.
+When bucket migration routines are not enabled, a storage backend change is still applied to the bucket. The Dynamic Admission Controller returns a warning when you change a `CouchbaseBucket` resource or use `cao.couchbase.com/buckets.targetUnmanagedBucketStorageBackend`. Each node keeps its existing backend for that bucket until it is swap-rebalanced or fully recovered.
 Accepts either `true` or `false`.
 
 ==== `cao.couchbase.com/buckets.maxConcurrentPodSwaps`
@@ -37,16 +44,16 @@ This annotation cannot be added to an existing bucket and should not be used for
 == Cluster Scheduling
 === Rescheduling To Different Server Groups On Failed Scheduling
 ==== `cao.couchbase.com/rescheduleDifferentServerGroup`
-Used to allow Couchbase Operator to attempt to reschedule a pod to a different server group if the pod fails to schedule on the original server group.
-By default Couchbase Operator will continue to try to schedule the pod on the original server group if it fails to schedule.
+Used to allow the Operator to attempt to reschedule a pod to a different server group if the pod fails to schedule on the original server group.
+By default the Operator will continue to try to schedule the pod on the original server group if it fails to schedule.
 With this annotation applied to a cluster the operator will try to schedule the pod to a different server group that has the same number of Couchbase Pods in it as the original server group. This is to ensure that the cluster remains balanced across the server groups.
 This is a best effort attempt and may not always succeed. If there are no server groups with the same number of pods as the original server group the pod will be scheduled on the original server group.
 Accepts either `true` or `false`.
 
 === Server Group Shuffling
 ==== `cao.couchbase.com/shuffleServerGroups`
-Used to allow Couchbase Operator to shuffle the order that pods are scheduled to defined server groups.
-By default Couchbase Operator will schedule pods to server groups in lexical order.
+Used to allow the Operator to shuffle the order that pods are scheduled to defined server groups.
+By default the Operator will schedule pods to server groups in lexical order.
 The shuffling is pseudo-random and is based on the cluster name and namespace, so the same cluster/namespace combination will always shuffle the server groups in the same order.
 Accepts either `true` or `false`.
 
@@ -55,6 +62,29 @@ Accepts either `true` or `false`.
 ==== `cao.couchbase.com/reschedule`
 Used to force a pod to be rescheduled. When this annotation is applied to a Couchbase pod, the operator will detect it and reschedule the pod. The pods will either be Swap Rebalanced or go through a InPlaceUpgrade depending on xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-upgradeprocess[`couchbaseclusters.spec.upgradeProcess`].
 Accepts either `true` or `false`.
+
+== Cluster Upgrade
+=== Rollback Method
+==== `cao.couchbase.com/upgrade.rollbackMethod`
+This annotation overrides the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-upgrade-rollbackmethod[`couchbaseclusters.spec.upgrade.rollbackMethod`] field.
+
+Used to select how the operator replaces nodes during a xref:concept-upgrade.adoc[rollback].
+A rollback cannot be performed in place, so by default the operator swap rebalances: the replacement pod is created before the old one is removed, so the cluster peaks at its configured size plus `maxUpgradable` pods.
+Where there is no room to schedule those extra pods, the rollback stalls.
+`ConstrainedFailover` and `ConstrainedRebalanceOut` remove the node first instead, so the pod count does not exceed the configured cluster size.
+If the cluster topology or the bucket replicas do not allow a node to be removed safely, the Operator uses `SwapRebalance`.
+
+Accepts one of the following values:
+
+* `SwapRebalance` (default): creates the replacement before ejecting the old node.
+Keeps the cluster at full strength, but needs spare capacity to schedule the extra pods.
+* `ConstrainedFailover`: gracefully fails the node over before creating its replacement.
+Moves no data off the node first and needs no spare disk, but replica coverage is reduced until the replacement rebalances in.
+Requires at least one replica for every bucket.
+* `ConstrainedRebalanceOut`: rebalances the node's data off before creating its replacement.
+Replica coverage is never reduced, but the remaining nodes must have room for the relocated data and it costs two rebalances instead of one.
+
+An unrecognised annotation value logs a warning and falls back to `SwapRebalance`.
 
 == Host Network 
 === Improved Host Network Support
@@ -75,27 +105,54 @@ Use this annotation to set a custom OTLP endpoint for the Cloud Native Gateway.
 Apply the annotation to the cluster with a string value such as `https://otel:1234`.
 The value is passed directly to the Cloud Native Gateway container.
 
+== TLS
+=== Node Internal Client Certificate
+==== `cao.couchbase.com/networking.tls.secretSource.nodeClientSecretName`
+This annotation overrides the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-tls-secretsource-nodeclientsecretname[`couchbaseclusters.spec.networking.tls.secretSource.nodeClientSecretName`] field.
+
+Used to supply the internal client certificate that each Couchbase node presents when it acts as a client for node-to-node communication.
+Set the value to the name of a secret in the same namespace as the cluster, using the `kubernetes.io/tls` layout (`tls.crt` and `tls.key`).
+The certificate must be valid for client authentication (`clientAuth` extended key usage), chain to a CA the cluster trusts, and contain the SAN email address `internal@internal.couchbase.com`.
+
+When set, the operator uploads the certificate to each node and reloads it, so the node's internal client identity is signed by your CA rather than the auto-generated CA of Couchbase Server.
+This allows the auto-generated CA to be removed from the trust pool when mandatory client certificate authentication is used with `All` or `Strict` node-to-node encryption.
+
+Requires Couchbase Server 7.6.0 or later; on earlier versions the annotation has no effect.
+
 == Backup
 === Additional Args
 ==== `cao.couchbase.com/full.additionalArgs`
 
 Use this annotation to set additional arguments for `cbbackupmgr` in full backup jobs.
-Provide a string that includes any values supported by xref:server:backup-restore/cbbackupmgr-backup.html[`cbbackupmgr`].
+Provide a string that includes any values supported by xref:server:backup-restore:cbbackupmgr-backup.adoc[`cbbackupmgr`].
 
 ==== `cao.couchbase.com/incremental.additionalArgs`
 
 Use this annotation to set additional arguments for `cbbackupmgr` in incremental backup jobs.
-Provide a string that includes any values supported by xref:server:backup-restore/cbbackupmgr-backup.html[`cbbackupmgr`].
+Provide a string that includes any values supported by xref:server:backup-restore:cbbackupmgr-backup.adoc[`cbbackupmgr`].
 
 ==== `cao.couchbase.com/merge.additionalArgs`
 
 Use this annotation to set additional arguments for `cbbackupmgr` in merge backup jobs.
-Provide a string that includes any values supported by xref:server:backup-restore/cbbackupmgr-backup.html[`cbbackupmgr`].
+Provide a string that includes any values supported by xref:server:backup-restore:cbbackupmgr-merge.adoc[`cbbackupmgr`].
 
 === Additional Operator Backup Args
 ==== `cao.couchbase.com/additionalOperatorBackupArgs`
 
 Use this annotation to set additional arguments for the backup container that are not used by `cbbackupmgr`, for example, `--force-delete-lockfile`.
+Provide a string value with the flags to set.
+
+== Backup Restore
+=== Additional Args
+==== `cao.couchbase.com/additionalArgs`
+
+Use this annotation to set additional arguments for `cbbackupmgr` in restore jobs.
+Provide a string that includes any values supported by https://docs.couchbase.com/server/current/backup-restore/cbbackupmgr-restore.html[`cbbackupmgr`].
+
+=== Additional Operator Backup Restore Args
+==== `cao.couchbase.com/additionalOperatorRestoreArgs`
+
+Use this annotation to set additional arguments for the restore container that are not used by `cbbackupmgr`.
 Provide a string value with the flags to set.
 
 == Operator Logging

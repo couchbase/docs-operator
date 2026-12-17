@@ -17,7 +17,7 @@ This guide will focus on using the `local` domain for authentication.
 
 * If you are new to role-based access control in Couchbase, refer to the xref:server:learn:security/roles.adoc[Roles Page]
 
-* If you are new to Couchbase Kubernetes Operator (CAO), refer to the xref:overview.adoc[Kubernetes Operator Introduction]
+* If you are new to {product-name}, refer to the xref:overview.adoc[Kubernetes Operator Introduction]
 
 * Couchbase Scopes and Collections was added in Version 7.0.
 Refer to the xref:concept-scopes-and-collections.adoc[Couchbase Scopes and Collections] page to learn more about these.

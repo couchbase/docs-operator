@@ -1,77 +1,144 @@
 = Introduction
 
-The integration of Couchbase Server with cloud-native technologies, facilitated by the Couchbase Kubernetes (Autonomous) Operator provides a truly cloud-native database solution.
-This integration empowers organizations to build and run scalable stateful applications in modern, dynamic environments such as public, private, and hybrid clouds.
-Containers, service meshes, microservices, immutable infrastructure, and declarative APIs exemplify this approach.
+The {product-name} deploys and runs Couchbase Server Enterprise Edition on Kubernetes, including Red Hat OpenShift.
+You describe the cluster you want in Kubernetes resources.
+The Operator creates the cluster, then scales, upgrades, and recovers it to match that description.
 
-== What Does it Support?
+If you run a platform team, you can use the Operator to build a private cloud database service: Couchbase clusters that your teams create for themselves, on infrastructure that you control.
+To control who can create and change each type of resource, use xref:concept-rbac.adoc[Kubernetes Role-Based Access Control].
+An Operator manages the Couchbase clusters in its own namespace or, if you deploy it at cluster scope, in its whole Kubernetes cluster.
+To replicate data between clusters in different Kubernetes clusters, use <<multi-cluster-replication,cross datacenter replication (XDCR)>>.
 
-The Operator can deploy and manage:
+To find the pages to read first, see <<where-to-start>>.
 
-* Couchbase Server Enterprise Edition
+{product-name} was formerly called Couchbase Autonomous Operator.
+The `cao` command and the `couchbase-autonomous-operator` download package keep their names.
 
-The Operator is certified on the following platforms:
+== What the Operator Automates
 
-* xref:install-kubernetes.adoc[Kubernetes]
-* xref:install-openshift.adoc[Red Hat OpenShift]
+The Operator takes on the routine work of running a Couchbase cluster.
+
+=== Cluster Provisioning
+
+You define a cluster in a `CouchbaseCluster` resource, and its buckets, users, and replications in resources of their own.
+Each Couchbase Server node runs in its own pod.
+The Operator watches your resources and continually reconciles the running cluster with them.
+It also configures xref:howto-persistent-volumes.adoc[persistent volumes], xref:howto-server-groups.adoc[server groups], and xref:howto-tls.adoc[TLS].
+
+* xref:howto-couchbase-create.adoc[]
+* xref:concept-operator.adoc[]
+* xref:concept-label-selection.adoc[]
+
+=== Rolling Upgrades
+
+To upgrade Couchbase Server, change the container image in the `CouchbaseCluster` resource.
+By default, the Operator performs a rolling upgrade, and moves data to each new pod before it removes the old pod, so the cluster stays online.
+You control the order, the pace, and the number of pods that upgrade at a time.
+While some pods run the previous version, you can roll the cluster back.
+
+* xref:concept-upgrade.adoc[]
+* xref:howto-couchbase-upgrade.adoc[]
+
+=== Scaling
+
+Couchbase Server scales out by adding nodes and rebalancing data across them.
+The Operator automates both steps when you change the size of a server class, which is a group of pods that run the same Couchbase Services.
+To scale a server class automatically, turn on auto-scaling for it and create a Kubernetes `HorizontalPodAutoscaler` that uses Kubernetes metrics such as CPU use, or Couchbase metrics such as bucket memory use.
+
+With xref:whats-new.adoc#support-for-server-85[file-based rebalance], the Data Service copies data files directly between nodes, which shortens rebalances of large datasets.
+
+* xref:howto-couchbase-scale.adoc[]
+* xref:concept-couchbase-autoscaling.adoc[]
+* xref:howto-couchbase-autoscaling.adoc[]
+* xref:concept-couchbase-autoscaling-best-practices.adoc[]
+
+=== Self-Healing
+
+The Operator monitors the state of Couchbase Server as well as the state of its pods, so it can detect and fix faults that are not visible to Kubernetes.
+When a pod fails, the Operator replaces it and rebalances the cluster.
+With xref:concept-persistent-volumes.adoc[persistent volumes], the new pod reuses the existing data, which makes recovery faster.
+
+* xref:concept-sizing.adoc[Automated cluster recovery and sizing]
+* xref:best-practices.adoc[]
+
+[#multi-cluster-replication]
+=== Multi-Cluster Replication
+
+XDCR replicates data between Couchbase clusters in different Kubernetes clusters, for disaster recovery or to keep data close to its users.
+You can replicate in one direction, or in both directions for an active-active setup, including between on-premises and cloud clusters.
+You define each remote cluster and replication in Kubernetes resources, and the Operator configures them in Couchbase Server.
+To connect clusters through a single address, such as an OpenShift Route, use xref:howto-xdcr.adoc#cloud-native-gateway[XDCR with Cloud Native Gateway].
+
+* xref:howto-xdcr.adoc[]
+* xref:concept-couchbase-networking.adoc[]
+
+=== Backup and Restore
+
+You define backup schedules and restores in Kubernetes resources, and the Operator runs them as jobs.
+To recover a bucket to a point in time, use xref:whats-new.adoc#support-for-server-85[continuous backup] together with your scheduled backups.
+Continuous backup writes the bucket's changes continuously to a volume or to object storage.
+To back up and restore a large cluster faster, use xref:concept-backup.adoc#snapshot-backups[snapshot backups], which capture its volumes with your storage provider's snapshots.
+
+* xref:concept-backup.adoc[]
+* xref:howto-backup.adoc[]
+
+== Where It Runs
+
+You use the same Couchbase resources on every platform, on premises and in the cloud:
+
+* Open source Kubernetes
+* Red Hat OpenShift
 * Amazon EKS
 * Google GKE
 * Microsoft AKS
+* K3s
 
-[NOTE]
-====
-For more information on supported platforms and versions see the xref:prerequisite-and-setup.adoc[system requirements documentation].
-====
+For supported versions and resource requirements, see xref:prerequisite-and-setup.adoc[].
 
-== How Does it Work?
+== Licensing
 
-The Operator extends Kubernetes by defining types that represent Couchbase clusters and resources.
-These types are declarative; they define what the cluster should look like.
-The Operator monitors Kubernetes for Couchbase resources, creating or updating Couchbase clusters to match the declarative specification.
+The Operator is included with Couchbase Server Enterprise Edition at no additional charge.
+The Couchbase Server clusters that it manages need a Couchbase Enterprise license.
+For license terms, see https://www.couchbase.com/legal/agreements[Legal Agreements^].
 
-[NOTE]
-====
-For more information on what the Operator does, its behavior and its architecture see the xref:concept-operator.adoc[Operator architecture concepts documentation].
-====
+[#where-to-start]
+== Where to Start
 
-== What Features Does it Provide?
+Choose the route that matches what you already know.
 
-The goal of the Operator is to fully manage one or more Couchbase deployments so that you don't need to worry about the operational complexities of running Couchbase.
-The following is a list of the management tasks that are currently supported:
+=== You Know Couchbase and Are New to Kubernetes
 
-* Cluster life-cycle
- ** xref:howto-couchbase-create.adoc[Cluster provisioning]
- ** xref:howto-couchbase-scale.adoc[Cluster scaling]
- ** xref:howto-couchbase-upgrade.adoc[Cluster upgrade]
- ** Cluster auto-recovery
-* Cluster configuration
- ** xref:howto-persistent-volumes.adoc[Persistent volumes]
- ** xref:howto-server-groups.adoc[Server groups]
- ** xref:howto-xdcr.adoc[Cross data center replication (XDCR)]
- ** xref:howto-tls.adoc[TLS and certificate rotation]
- ** User and group management
- ** xref:howto-backup.adoc[Backup and restore]
- ** xref:howto-prometheus.adoc[Prometheus monitoring]
+The Operator runs the same Couchbase Server that you know, and your applications connect to it with the same SDKs.
+A managed Kubernetes service is a good place to begin, because your cloud provider runs Kubernetes for you.
+If you already have a Couchbase cluster, the Operator can migrate it to Kubernetes node by node.
 
-== Essential Reading
+. xref:prerequisite-cloud.adoc[]
+. xref:best-practices.adoc[]
+. xref:install-kubernetes.adoc[]
+. xref:howto-couchbase-create.adoc[]
+. xref:concept-migration.adoc[]
 
-Kubernetes and the Operator are complex systems -- you shouldn't go in unprepared.
-The following is a selection of documentation that should be read and understood fully before continuing:
+=== You Know Kubernetes and Are New to Couchbase
 
-* xref:best-practices.adoc[Best practices] - understand the best way to deploy Couchbase clusters
-* xref:prerequisite-and-setup.adoc[System requirements] - understand supported platforms, software and resource requirements
-* xref:prerequisite-cloud.adoc[Public cloud prerequisites] - understand how to prepare public clouds to run the Operator
-* xref:concept-label-selection.adoc[Custom resource label selection] - understand how Couchbase cluster specifications are built
-* xref:concept-couchbase-networking.adoc[Network architectures] - understand how to correctly configure networking for the best experience
+Couchbase is a distributed JSON document database that you query with {sqlpp}.
+You manage it as you manage your other workloads: with custom resources, Helm, and Prometheus.
 
-== Getting Started
+. xref:server:introduction:why-couchbase.adoc[]
+. xref:helm-setup-guide.adoc[], which installs the Operator and a first cluster, or xref:install-kubernetes.adoc[] and then xref:howto-couchbase-create.adoc[]
+. xref:howto-ui.adoc[]
+. xref:howto-prometheus.adoc[]
 
-Once you have read the essential guides, you are ready to install the Operator and create your first Couchbase cluster.
+=== You're New to Both
 
-* xref:install-kubernetes.adoc[Installing the Operator on Kubernetes]
-* xref:install-openshift.adoc[Installing the Operator on Red Hat OpenShift]
-* xref:howto-couchbase-create.adoc[Deploying a Couchbase cluster]
-* xref:howto-ui.adoc[Connecting to the Couchbase web console]
+Start with xref:cloud:get-started:intro.adoc[Couchbase Capella], where Couchbase runs and manages the database for you.
+Capella clusters run Couchbase Server, so what you learn also applies to clusters that the Operator manages.
+
+If you need a private cloud, start with these pages:
+
+. xref:prerequisite-and-setup.adoc[]
+. xref:best-practices.adoc[]
+. xref:install-openshift.adoc[] or xref:install-kubernetes.adoc[]
+. xref:howto-couchbase-create.adoc[]
 
 == Finding Your Way Around
 

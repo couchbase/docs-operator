@@ -1,7 +1,7 @@
 = Quick Start with Prometheus Monitoring
 
 [abstract]
-Enable and setup Prometheus Monitoring for the Couchbase Kubernetes Operator.
+Enable and setup Prometheus Monitoring for the {product-name}.
 
 include::partial$tutorial.adoc[]
 
@@ -10,7 +10,7 @@ include::partial$tutorial.adoc[]
 https://prometheus.io/[Prometheus^] is a leading open-source monitoring solution.
 As a https://www.cncf.io/announcements/2018/08/09/prometheus-graduates/[graduated project^] of the Cloud Native Computing Foundation, it has become the de facto standard for metrics collection and alert generation on cloud platforms.
 
-The Couchbase Kubernetes Operator can optionally manage a sidecar container that can provide detailed metrics to Prometheus about the health of a Couchbase cluster.
+The {product-name} can optionally manage a sidecar container that can provide detailed metrics to Prometheus about the health of a Couchbase cluster.
 
 Prometheus provides significant visibility into the health and operation of a Couchbase cluster.
 Metrics can be used to develop alerts for system issues, identify maintenance windows and other valuable business intelligence insights, as well as provide the basis for xref:operator::concept-couchbase-autoscaling.adoc[auto-scaling Couchbase clusters].
@@ -125,7 +125,7 @@ For examples of this tutorial we have just left it in the `default` namespace fo
 
 <.> `interval` tells Prometheus how often to scrape the endpoint.
 
-<.> Prometheus Operator can authenticate to Couchbase using the same username and password as the Couchbase Operator as long as the authentication Secret also exists in the same namespace as the ServiceMonitor resource.
+<.> Prometheus Operator can authenticate to Couchbase using the same username and password as the {product-name} as long as the authentication Secret also exists in the same namespace as the ServiceMonitor resource.
 
 <.> The `tlsConfig` is required when the metric target is exposed over TLS.
 Refer to the https://prometheus-operator.dev/docs/operator/api/#monitoring.coreos.com/v1.TLSConfig[TLS Configuration Reference] documentation for supported attributes.

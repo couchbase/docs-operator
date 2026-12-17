@@ -5,7 +5,7 @@ include::partial$constants.adoc[]
 Use the official Couchbase Helm Chart to deploy multiple components, including the Kubernetes Operator, Admission Controller, Couchbase clusters, and Sync Gateway.
 
 https://helm.sh/[Helm^] is a tool that streamlines the installation and management of applications on Kubernetes platforms.
-The official Couchbase Helm Chart can help you easily set up the Couchbase Kubernetes Operator and deploy Couchbase clusters.
+The official Couchbase Helm Chart can help you easily set up the {product-name} and deploy Couchbase clusters.
 
 This page describes how to use the Couchbase Helm Chart to create various deployments of the Kubernetes Operator, Admission Controller, Couchbase clusters, and Sync Gateway.
 
