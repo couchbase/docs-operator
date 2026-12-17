@@ -195,7 +195,7 @@ spec:
     spec:
       containers:
       - name: couchbase-operator
-        image: couchbase/operator:2.9.1 # <.>
+        image: couchbase/operator:2.10.0 # <.>
 ----
 
 <.> The image you want to roll back to. This should be the same major.minor as the previous image.
