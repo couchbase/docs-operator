@@ -2,7 +2,7 @@
 :page-aliases: xdcr
 
 [abstract]
-How to set up unidirectional replication to another Couchbase cluster in a different Kubernetes cluster.
+How to set up replication to another Couchbase cluster in a different Kubernetes cluster.
 
 Couchbase Server allows the use of cross data center replication (XDCR).
 XDCR allows data to be physically migrated to a new cluster, or replicated to a standby system for disaster recovery or physical locality.
@@ -335,6 +335,174 @@ The hostname is calculated as per the xref:howto-client-sdks.adoc#ip-based-addre
 <.> As we're not using client certificate authentication, specify a secret containing a username and password on the remote system.
 
 <.> Finally, select replications that match the labels specified, in this instance the ones that go from this cluster to the remote cluster.
+
+[#cloud-native-gateway]
+== Cloud Native Gateway
+
+In this scenario, XDCR connects to the remote cluster through xref:cloud-native-gateway:intro:about-cng.adoc[Cloud Native Gateway], at a single address.
+You expose one service, instead of a service for each pod.
+On Red Hat OpenShift, you can expose it with a Route.
+
+=== Version Requirements
+
+[cols="1,2,2",options="header"]
+|===
+| Replication | Local cluster | Remote cluster
+
+| One direction
+| Operator 2.10 or later, and Couchbase Server 8.5 or later on every node
+| Cloud Native Gateway 1.2.1 or later
+
+| Both directions
+| Operator 2.10 or later, Couchbase Server 8.5 or later on every node, and Cloud Native Gateway 1.2.1 or later
+| Operator 2.10 or later, Couchbase Server 8.5 or later on every node, and Cloud Native Gateway 1.2.1 or later
+|===
+
+Use buckets that have never had cross-cluster versioning turned on.
+For the full list of requirements and limitations, see xref:server:learn:clusters-and-availability/xdcr-support-for-cng.adoc[].
+
+=== Remote Cluster
+
+Choose the host name that XDCR connects to, such as `my-remote-cluster-xdcr.apps.example.com`.
+On OpenShift, use a host name in your cluster's application domain.
+
+Create a certificate for the gateway with that host name as a DNS subject alternative name (SAN).
+Then store the certificate and its key in a secret:
+
+[source,console]
+----
+$ kubectl create secret tls my-gateway-tls-secret --cert=gateway.crt --key=gateway.key
+----
+
+Add Cloud Native Gateway to the remote cluster:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseCluster
+metadata:
+  name: my-remote-cluster
+spec:
+  networking:
+    cloudNativeGateway:
+      image: couchbase/cloud-native-gateway:1.2.1 # <.>
+      tls:
+        serverSecretName: my-gateway-tls-secret # <.>
+----
+
+<.> Use version 1.2.1 or later.
+
+<.> xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-cloudnativegateway-tls-serversecretname[`couchbaseclusters.spec.networking.cloudNativeGateway.tls.serverSecretName`] names the secret that you created.
+
+Adding Cloud Native Gateway to a running cluster replaces its pods, by default one at a time, so plan for the rebalances.
+For more information, see xref:cloud-native-gateway:Deployment:deploying-CAO.adoc[].
+
+The Operator creates a service called `my-remote-cluster-cloud-native-gateway-service`, which listens on port 443.
+Next, expose the service outside the Kubernetes cluster.
+
+==== Expose the Gateway with an OpenShift Route
+
+Create a passthrough Route, so that the connection is encrypted all the way to the gateway:
+
+[source,console]
+----
+$ oc create route passthrough my-remote-cluster-xdcr \
+    --service my-remote-cluster-cloud-native-gateway-service \
+    --port cloud-native-gateway-https \
+    --hostname my-remote-cluster-xdcr.apps.example.com
+----
+
+Use the port name, `cloud-native-gateway-https`, as shown.
+The service listens on port 443 and forwards to a different port on the pods, and the name identifies both.
+
+==== Expose the Gateway with a Load Balancer
+
+On other Kubernetes platforms, set the service type to `LoadBalancer` with xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-cloudnativegateway-servicetemplate[`couchbaseclusters.spec.networking.cloudNativeGateway.serviceTemplate`]:
+
+[source,yaml]
+----
+spec:
+  networking:
+    cloudNativeGateway:
+      serviceTemplate:
+        spec:
+          type: LoadBalancer
+----
+
+Then create a DNS record that points the host name you chose to the address of the load balancer.
+
+=== Local Cluster
+
+Create a secret for the username and password of a user on the remote Couchbase cluster, and a secret for the CA certificate that signed the gateway's certificate:
+
+[source,console]
+----
+$ kubectl create secret generic my-xdcr-secret \
+    --from-literal=username=<username> --from-literal=password=<password>
+$ kubectl create secret generic my-xdcr-gateway-tls-secret --from-file=ca=gateway-ca.crt
+----
+
+Create a resource to replicate the bucket `source` on the local cluster to `destination` on the remote:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseReplication
+metadata:
+  name: replicate-source-to-destination-in-remote-cluster
+  labels:
+    replication: from-my-cluster-to-remote-cluster # <.>
+spec:
+  bucket: source
+  remoteBucket: destination
+----
+
+<.> The label limits this replication to one remote cluster.
+By default, the Operator applies every `CouchbaseReplication` resource in the namespace to all remote clusters.
+
+Then define the remote cluster on the local resource:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseCluster
+metadata:
+  name: my-cluster
+spec:
+  xdcr:
+    managed: true
+    remoteClusters:
+    - name: remote-cluster
+      hostname: couchbase2://my-remote-cluster-xdcr.apps.example.com:443 # <.>
+      authenticationSecret: my-xdcr-secret # <.>
+      tls:
+        secret: my-xdcr-gateway-tls-secret # <.>
+      replications:
+        selector:
+          matchLabels:
+            replication: from-my-cluster-to-remote-cluster
+----
+
+<.> Use the `couchbase2://` scheme, the host name of the Route or load balancer, and port 443.
+Include the port, because XDCR uses port 18098 when the address has none.
+
+<.> The secret that contains the username and password.
+
+<.> The secret that contains the gateway's CA certificate. TLS is required.
+For the secret format, see xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-xdcr-remoteclusters-tls-secret[`couchbaseclusters.spec.xdcr.remoteClusters.tls.secret`].
+
+=== Replicate in Both Directions
+
+For an active-active setup, where applications write to both clusters, each cluster replicates to the other.
+
+. Set the same conflict resolution policy on the bucket in both clusters.
+. Follow the steps for one direction.
+. Repeat the steps with the clusters swapped.
+Give the second gateway its own host name and certificate, create the two secrets in the other cluster, and swap the `bucket` and `remoteBucket` values.
+
+For buckets that you use with Sync Gateway or App Services, replicate in one direction.
+
+To learn how XDCR resolves changes to the same document in both clusters, see xref:server:learn:clusters-and-availability/xdcr-conflict-resolution.adoc[].
 
 == Scopes and collections support
 
