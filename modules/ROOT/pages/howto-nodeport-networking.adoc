@@ -4,8 +4,13 @@
 This guide shows you how to configure node port networking.
 
 Node port networking allows connection to a Couchbase cluster when you have access to the Kubernetes node network.
-It cannot be secured and has no stable client connection method.
+It cannot be secured and does not provide a stable client connection.
 Its use is highly discouraged.
+
+A stable client connection uses an address that stays the same for the life of the Couchbase cluster, such as a DNS name.
+With node port networking, the client's connection string contains the IP address of any one of the Kubernetes nodes.
+Update the connection string if that address changes or the node is removed from the Kubernetes cluster.
+For production, use xref:howto-public-networking.adoc[public networking with External DNS] or choose the DNS-based option in xref:concept-couchbase-networking.adoc[] that suits where your clients run.
 
 == Couchbase Cluster Configuration
 
