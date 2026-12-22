@@ -315,11 +315,11 @@ stringData:
 
 <.> The `databases.cb-example.password` attribute must match the plain-text password associated with the `CouchbaseUser`.
 
-If the configuration file is named `sync-gateway.yaml`, the command to deploy the configuration changes would be:
+If the configuration file is named `sync-gateway-config.yaml`, the command to deploy the configuration changes would be:
 
 [source,console]
 ----
-$ kubectl apply -f sync-gateway.yaml
+$ kubectl apply -f sync-gateway-config.yaml
 ----
 
 [#deploying-sync-gateway]
