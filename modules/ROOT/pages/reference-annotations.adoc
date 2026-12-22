@@ -107,6 +107,13 @@ This allows the auto-generated CA to be removed from the trust pool when mandato
 
 Requires Couchbase Server 7.6.0 or later; on earlier versions the annotation has no effect.
 
+=== Server Certificate Validation
+==== `cao.couchbase.com/networking.tls.validateShortHostnames`
+Use this annotation to control whether the server certificate of a TLS-enabled cluster must contain the short wildcard subject alternative names `+*.<cluster>+` and `+*.<cluster>.<namespace>+`.
+When set to `false`, the dynamic admission controller and certificate verification accept a server certificate that lacks them.
+The certificate must still contain every other name in the xref:tutorial-tls.adoc#required-sans[list of required subject alternative names].
+Defaults to `true`, accepts either `true` or `false`.
+
 == Backup
 === Additional Args
 ==== `cao.couchbase.com/full.additionalArgs`
