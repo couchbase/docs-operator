@@ -178,11 +178,11 @@ Like all distributed systems, Couchbase Server needs to have synchronized time i
 
 Couchbase server has some recommended kernel parameters which should be set. These can be done via an orchestration solution or a Kubernetes `DaemonSet` resource.
 
-mm.transparent_hugepage.enabled::
+/sys/kernel/mm/transparent_hugepage/enabled::
 Transparent huge pages (THP) attempt to allocate large areas of contiguous memory so that applications which process data sequentially, or that have high data locality, do so without causing a high number of kernel page faults. For a database such as Couchbase, this actually has a detrimental effect, since its access patterns are typically highly random. It is highly recommended that this parameter be set to `never`.
 
-mm.transparent_hugepage.defrag::
-Related to `mm.transparent_hugepage.enabled`, it is highly recommended that this parameter be set to `never`.
+/sys/kernel/mm/transparent_hugepage/defrag::
+Related to `/sys/kernel/mm/transparent_hugepage/enabled`, it is highly recommended that this parameter be set to `never`.
 
 kernel.core_pattern::
 The core pattern is used to specify the pattern for core dump files. It is recommended that this be set to `/bin/false` to disable core dumps.
@@ -231,8 +231,8 @@ spec:
           set -o xtrace
           while true
           do
-            sysctl -w mm.transparent_hugepage.enabled=never
-            sysctl -w mm.transparent_hugepage.defrag=never
+            echo never > /sys/kernel/mm/transparent_hugepage/enabled
+            echo never > /sys/kernel/mm/transparent_hugepage/defrag
             sysctl -w kernel.core_pattern='|/bin/false'
             sysctl -w fs.suid_dumpable=0
             sleep 60
