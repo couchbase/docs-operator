@@ -74,6 +74,7 @@ $ bin/cao create backup -n my-namespace
 
 To make your own edits to these resources, you can use `cao generate backup` to generate the YAML output instead of creating the resources in Kubernetes immediately.
 
+[#configure-backups]
 == Configure Backups
 
 After automated backup is enabled for the cluster, individual backup policies can be configured using `CouchbaseBackup` resources.
@@ -611,7 +612,7 @@ spec:
   incremental:
     schedule: "0 3 * * 1-6"
   size: 20Gi # <.>
-  autoscaling:
+  autoScaling:
     thresholdPercent: 20 # <.>
     incrementPercent: 20 # <.>
     limit: 100Gi # <.>
@@ -783,10 +784,20 @@ There are two ways to configure access to a cloud store.
 
 === Configure Explicit Credentials
 
-When manually providing credentials, a separate `Secret` must be created that holds the credentials required for the cloud store. More information on the individual fields can be found under xref:server:backup-restore:cbbackupmgr-backup.adoc#optional-2[cbbackupmgr].
+To provide credentials explicitly, store them in a `Secret` in the same namespace as the `CouchbaseBackup` and `CouchbaseBackupRestore` objects that reference it.
+For details of each credential, see xref:server:backup-restore:cbbackupmgr-backup.adoc#optional-2[cbbackupmgr].
+By default, the Dynamic Admission Controller checks that the `Secret` exists and contains the keys that the cloud store needs, as set by its xref:reference-admission-cli.adoc[`validate-secrets`] argument.
 
-For AWS S3 three fields are expected in the secret.
-Region name, access key ID, and secret access key under the keys `region`, `access-key-id` and `secret-access-key`.
+Each of the following examples contains a `Secret` and a `CouchbaseBackup` for a cloud store, then a `CouchbaseBackupRestore` that restores from that backup.
+Replace the values in angle brackets with your own credentials, and the bucket or container name in `uri` with your own.
+
+[{tabs}]
+====
+AWS S3::
++
+--
+For AWS S3, the `Secret` contains the region name, access key ID and secret access key under the keys `region`, `access-key-id` and `secret-access-key`.
+
 [source,yaml]
 ----
 apiVersion: v1
@@ -794,56 +805,171 @@ kind: Secret
 metadata:
   name: s3-secret
 type: Opaque
-data:
+stringData:
   region: <aws-region>
-  access-key-id: <access key id>
-  secret-access-key: <secret access key>
-----
-
-For Azure Blob Storage the account name and the account key are expected under the keys `access-key-id` and `secret-access-key`.
-[source,yaml]
-----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: gcp-secret
-type: Opaque
-data:
-  access-key-id: <account name>
-  secret-access-key: <account key>
-----
-
-For Google Cloud Cloud Storage a client id, client secret and refresh token are expected under the keys `access-key-id`, `secret-access-key` and `refresh-token`.
-[source,yaml]
-----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: s3-secret
-type: Opaque
-data:
-  access-key-id: <client id>
-  secret-access-key: <client secret>
-  refresh-token: <refresh-token>
-----
-
-In your `CouchbaseBackup` and `CouchbaseBackupRestore` object, you will need to reference this secret so the Operator knows where to extract the credentials from.
-
-[source,yaml,subs="attributes,verbatim"]
-----
-apiVersion: couchbase/v2
+  access-key-id: <access-key-id>
+  secret-access-key: <secret-access-key>
+---
+apiVersion: couchbase.com/v2
 kind: CouchbaseBackup
+metadata:
+  name: my-backup
 spec:
-  ...
+  strategy: full_incremental
+  full:
+    schedule: "0 3 * * 0"
+  incremental:
+    schedule: "0 3 * * 1-6"
+  size: 20Gi
   objectStore:
-    secret: cloud-secret
-    uri: [az|s3|gcp]://example
+    secret: s3-secret
+    uri: s3://my-backup-bucket
 ----
+
+To restore from this backup, create a `CouchbaseBackupRestore` that uses the same `objectStore` settings:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackupRestore
+metadata:
+  name: my-restore
+spec:
+  backup: my-backup
+  start:
+    str: oldest
+  end:
+    str: latest
+  objectStore:
+    secret: s3-secret
+    uri: s3://my-backup-bucket
+----
+--
+
+Azure Blob Storage::
++
+--
+For Azure Blob Storage, the `Secret` contains the storage account name and account key under the keys `access-key-id` and `secret-access-key`.
+
+[source,yaml]
+----
+apiVersion: v1
+kind: Secret
+metadata:
+  name: az-secret
+type: Opaque
+stringData:
+  access-key-id: <account-name>
+  secret-access-key: <account-key>
+---
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackup
+metadata:
+  name: my-backup
+spec:
+  strategy: full_incremental
+  full:
+    schedule: "0 3 * * 0"
+  incremental:
+    schedule: "0 3 * * 1-6"
+  size: 20Gi
+  objectStore:
+    secret: az-secret
+    uri: az://my-backup-container
+----
+
+To restore from this backup, create a `CouchbaseBackupRestore` that uses the same `objectStore` settings:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackupRestore
+metadata:
+  name: my-restore
+spec:
+  backup: my-backup
+  start:
+    str: oldest
+  end:
+    str: latest
+  objectStore:
+    secret: az-secret
+    uri: az://my-backup-container
+----
+--
+
+Google Cloud Storage::
++
+--
+For Google Cloud Storage, the `Secret` contains the client ID, client secret and refresh token under the keys `access-key-id`, `secret-access-key` and `refresh-token`.
+
+[source,yaml]
+----
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gs-secret
+type: Opaque
+stringData:
+  access-key-id: <client-id>
+  secret-access-key: <client-secret>
+  refresh-token: <refresh-token>
+---
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackup
+metadata:
+  name: my-backup
+spec:
+  strategy: full_incremental
+  full:
+    schedule: "0 3 * * 0"
+  incremental:
+    schedule: "0 3 * * 1-6"
+  size: 20Gi
+  objectStore:
+    secret: gs-secret
+    uri: gs://my-backup-bucket
+----
+
+To restore from this backup, create a `CouchbaseBackupRestore` that uses the same `objectStore` settings:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackupRestore
+metadata:
+  name: my-restore
+spec:
+  backup: my-backup
+  start:
+    str: oldest
+  end:
+    str: latest
+  objectStore:
+    secret: gs-secret
+    uri: gs://my-backup-bucket
+----
+--
+====
+
+In each example:
+
+* `objectStore.secret` is the name of the `Secret`.
+The `CouchbaseBackup` and the `CouchbaseBackupRestore` both reference it, so the Operator knows where to read the credentials from.
+* `objectStore.uri` is the scheme for the cloud store (`s3://`, `az://` or `gs://`) followed by the name of your bucket or container.
+Backups are stored under `archive` in that bucket or container.
+* `size` sets the size of the local persistent volume that holds the `staging` folder before files are uploaded to the cloud store.
+For more information, see <<configure-cloud-store-backup>>.
+
+Save the `Secret` and the `CouchbaseBackup` to a file, and create them with `kubectl apply -f <file>`.
+Create the `CouchbaseBackupRestore` when you want to restore from the backup: the restore starts as soon as you create it.
+To check that the backup is running, see <<configure-backups>>.
 
 === Configure Instance Metadata Authentication
 
 To allow backup to automatically use the instance metadata API for authentication, enable the xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-useiam[`couchbasebackups.spec.objectStore.useIAM`] parameter. By default this is disabled.
-When using Azure and GCP this is all that's required.
+When using GCP this is all that's required.
+For Azure, also set the storage account name, as described in <<azure>>.
 For AWS S3, the backup reads the region from the secret named in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-secret[`couchbasebackups.spec.objectStore.secret`], so create a secret that holds the `region` key.
 The access key ID and secret access key are not needed: when you enable `useIAM`, the backup ignores them.
 
@@ -876,15 +1002,39 @@ spec:
 When using AWS, if you have attached the IAM Role to an EKS node directly then this is sufficient configuration.
 If you have link:https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html[setup IAM roles for service accounts^], the role `ARN` annotation must be applied to the backup service account either manually or when running `cao` using `cao create backup --iam-role-arn arn:aws:iam::<ACCOUNT_ID>:role/<IAM_ROLE_NAME>`
 
-=== GCP
+==== GCP
 Applications running on a GKE cluster will attempt to use the default Compute Engine service account.
 To provide more granular control use Workload Identity. For how to setup Workload Identity with GCP follow link:https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity[Use Workload Identity^]
 
 By default the service account to annotate will be `couchbase-backup`.
 
-=== Azure
-Workload Identity support is not yet available.
+[#azure]
+==== Azure
+When using Azure, backup and restore authenticate through the Azure Instance Metadata Service with the managed identity assigned to the Kubernetes nodes.
+Backup uses this managed identity rather than Azure Kubernetes Service (AKS) Workload Identity.
 
+To configure it:
+
+. Give the managed identity a Blob Storage data role, such as Storage Blob Data Contributor, on the storage account.
+For the steps, see link:https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access[Assign an Azure role for access to blob data^].
+. Set the `AZURE_STORAGE_ACCOUNT` environment variable to the storage account name, in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-env[`couchbasebackups.spec.env`] and in xref:resource/couchbasebackuprestore.adoc#couchbasebackuprestores-spec-env[`couchbasebackuprestores.spec.env`].
+. If the nodes have multiple user-assigned managed identities, also set `AZURE_CLIENT_ID` to the client ID of the identity to use.
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackup
+spec:
+  ...
+  objectStore:
+    useIAM: true
+    uri: az://example-container
+  env:
+  - name: AZURE_STORAGE_ACCOUNT
+    value: <storage-account-name>
+----
+
+[#configure-cloud-store-backup]
 === Configure Cloud Store Backup
 
 The cloud store that we wish to hold backups needs to be specified in the desired `CouchbaseBackup` and `CouchbaseBackupRestore` CRDs.
@@ -927,11 +1077,18 @@ Please note that operations involving remote cloud stores take more time to comp
 
 [IMPORTANT]
 ====
-Backing up to cloud store still requires a local PVC with enough space for xref:server:backup-restore:cbbackupmgr-cloud.adoc#the-staging-directory[a `staging` folder],
-where files will be stored locally first before being uploaded to the remote cloud store.
-Please note that cleanup schedules will also apply to the local PVC as well as the remote cloud store.
+Backing up to a cloud store still needs a local PVC, sized by xref:resource/couchbasebackup.adoc#couchbasebackups-spec-size[`couchbasebackups.spec.size`], for cbbackupmgr's xref:server:backup-restore:cbbackupmgr-cloud.adoc#STAGING_DIRECTORY[`staging` directory].
+Document values stream directly to the cloud store and are never written to the PVC.
+The `staging` directory holds the document keys and the metadata for each backup in the repository, so its size depends on the number of documents and the size of their keys, not on the size of the data.
+To estimate the size the PVC needs, see xref:server:backup-restore:cbbackupmgr-cloud.adoc#DISK_REQUIREMENTS[Disk Requirements].
 
-The `staging` folder does not need to be created manually by the user.
+Cleanup schedules apply to the `staging` directory on the local PVC as well as to the remote cloud store.
+The `staging` directory does not need to be created manually.
+
+<<automated-backup-volume-resizing,Automated Backup Volume Resizing>> also applies to this PVC.
+When a backup completes, the Kubernetes Operator checks the space used on the PVC, and expands the PVC before the next backup if free space is less than the threshold.
+Set `couchbasebackups.spec.size` from that estimate, so that a single backup has room for its `staging` data.
+Ephemeral staging volumes, enabled with xref:resource/couchbasebackup.adoc#couchbasebackups-spec-ephemeralvolume[`couchbasebackups.spec.ephemeralVolume`], are not resized.
 ====
 
 === Backup and Restore to Compatible Cloud Object Stores

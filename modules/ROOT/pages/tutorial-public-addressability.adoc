@@ -201,6 +201,21 @@ spec:
 
 Configuration options are fully documented in the xref:howto-public-networking.adoc[public networking how-to].
 
+== Connect Clients
+
+Clients start their connection to the cluster through a single name, `console.gandalf.rockstar-wizard.com`.
+The Operator gives this name to the admin console load balancer service, which forwards connections to the cluster's pods.
+Use it in the client's connection string, `couchbases://console.gandalf.rockstar-wizard.com?network=external`.
+
+The Operator also gives each pod a per-pod DNS name, such as `couchbase-0000.gandalf.rockstar-wizard.com`, and advertises it to clients as the pod's external address.
+A client reads the per-pod DNS names from the cluster after it connects, and uses them to reach each pod directly.
+When a pod is added or replaced, the Operator creates the new pod's DNS name and waits until the pod can be reached on it before balancing the pod into the cluster.
+Clients then pick up the new name from the cluster.
+When a pod is removed, the Operator deletes its service, and External DNS removes its name.
+
+Keep per-pod DNS names out of connection strings.
+The console name stays the same for the life of the cluster, while each per-pod DNS name lasts as long as its pod.
+
 == Next Steps
 
 Now you have a publicly addressable cluster you can start using it.
