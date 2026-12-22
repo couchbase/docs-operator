@@ -52,6 +52,7 @@ By default Couchbase Operator will schedule pods to server groups in lexical ord
 The shuffling is pseudo-random and is based on the cluster name and namespace, so the same cluster/namespace combination will always shuffle the server groups in the same order.
 Accepts either `true` or `false`.
 
+[#pod-rescheduling]
 == Pod Rescheduling
 === Individual Pod Rescheduling
 ==== `cao.couchbase.com/reschedule`

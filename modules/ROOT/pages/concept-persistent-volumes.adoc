@@ -87,6 +87,7 @@ The xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-securitycontext[`
 On Kubernetes the file system group can be any non-zero value (we use `1000` internally for testing).
 On Red Hat OpenShift you do not need to populate this field.
 
+[#local-persistent-volumes]
 == Local Persistent Volumes
 
 The Couchbase Operator and `CouchbaseCluster` resources can be configured to utilize local persistent volumes (LPV).  
