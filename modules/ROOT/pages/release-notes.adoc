@@ -540,6 +540,131 @@ The admission controller allows encryption at rest to be enabled in mixed mode.
 
 The admission controller allows use of the Couchbase User `spec.user` field for users that reference clusters not running version 8.0.0.
 
+[#operator-backup-image-releases]
+== Operator Backup Image Releases
+
+The `operator-backup` image runs backups and restores for the Operator, and has its own version numbers, separate from the Operator's.
+For the image to use with this Operator release, see xref:prerequisite-and-setup.adoc#couchbase-backup-and-restore-compatibility[Couchbase Backup and Restore Compatibility].
+
+[#operator-backup-170]
+=== Operator Backup 1.7.0
+
+Includes cbbackupmgr 8.5.0.
+Operator 2.10 requires this image, or a later one.
+
+*https://jira.issues.couchbase.com/browse/K8S-4113[K8S-4113]*::
+Restores can recover a bucket to a point in time from its continuous backups.
+
+*https://jira.issues.couchbase.com/browse/K8S-4352[K8S-4352]*::
+Backups can be written to, and restored from, write once, read many (WORM) storage.
+
+*https://jira.issues.couchbase.com/browse/K8S-4881[K8S-4881]*::
+The image writes backup and restore status through the status subresource.
+
+*https://jira.issues.couchbase.com/browse/K8S-4929[K8S-4929]*::
+After an administrator password rotation, a backup that fails to authenticate retries with the new credentials.
+
+*https://jira.issues.couchbase.com/browse/K8S-4930[K8S-4930]*::
+Fixed an issue where recovery from a stale lock file checked the oldest backup instead of the newest.
+
+*https://jira.issues.couchbase.com/browse/K8S-5034[K8S-5034]*::
+The image is built on an Ubuntu base image.
+
+[#operator-backup-161]
+=== Operator Backup 1.6.1 (November 2026)
+
+Includes cbbackupmgr 8.0.4.
+
+*https://jira.issues.couchbase.com/browse/K8S-5035[K8S-5035]*::
+The image is built on Ubuntu hardened base images, and includes cbbackupmgr 8.0.4.
+
+[#operator-backup-160]
+=== Operator Backup 1.6.0 (August 2026)
+
+Includes cbbackupmgr 8.0.2, and every change in Operator Backup 1.5.1.
+
+*https://jira.issues.couchbase.com/browse/K8S-4425[K8S-4425]*::
+Fixed an issue where merge backups failed for buckets with cross-cluster versioning disabled.
+The image includes cbbackupmgr 8.0.2.
+
+*https://jira.issues.couchbase.com/browse/K8S-4625[K8S-4625]*::
+Restores now raise the missing `CouchbaseBackupRestore` events.
+
+*https://jira.issues.couchbase.com/browse/K8S-4732[K8S-4732]*::
+Fixed an issue where the `CouchbaseBackupRestore` status was not updated when a restore started.
+
+*https://jira.issues.couchbase.com/browse/K8S-4744[K8S-4744]*::
+Calls to the Kubernetes API now time out, and backups handle Kubernetes API errors.
+
+*https://jira.issues.couchbase.com/browse/K8S-4779[K8S-4779]*::
+Each backup run now scans the backup archive once with `cbbackupmgr info`, and reuses the result.
+
+*https://jira.issues.couchbase.com/browse/K8S-4794[K8S-4794]*::
+The image parses XML with `defusedxml`.
+
+[#operator-backup-152]
+=== Operator Backup 1.5.2 (June 2026)
+
+Includes cbbackupmgr 7.6.11.
+
+*https://jira.issues.couchbase.com/browse/K8S-4784[K8S-4784]*::
+The image includes cbbackupmgr 7.6.11.
+
+[#operator-backup-151]
+=== Operator Backup 1.5.1 (April 2026)
+
+Includes cbbackupmgr 7.6.8.
+
+*https://jira.issues.couchbase.com/browse/K8S-4428[K8S-4428]*::
+Fixed an issue where merge backups failed with the error `backup range resulted in a single backup`.
+
+*https://jira.issues.couchbase.com/browse/K8S-4445[K8S-4445]*::
+Fixed an issue where the `CouchbaseBackupRestore` status could fail to update from the backup container.
+
+*https://jira.issues.couchbase.com/browse/K8S-4545[K8S-4545]*::
+The image includes an updated Kubernetes Python client and Ubuntu base image.
+
+*https://jira.issues.couchbase.com/browse/K8S-4551[K8S-4551]*::
+The image no longer includes packages that backups and restores do not need at runtime.
+
+Security and dependency updates::
+The image is built on Docker Hardened Images.
+
+[#operator-backup-150]
+=== Operator Backup 1.5.0 (December 2025)
+
+Includes cbbackupmgr 7.6.8.
+
+*https://jira.issues.couchbase.com/browse/K8S-3638[K8S-3638]*::
+You can now specify a merge schedule on the `CouchbaseBackup` resource.
+
+*https://jira.issues.couchbase.com/browse/K8S-3535[K8S-3535]*::
+If `couchbasecluster.spec.buckets.managed` is set to `false`, restoring from backup automatically creates buckets.
+
+*https://jira.issues.couchbase.com/browse/K8S-4209[K8S-4209]*::
+Full backups can now be resumed.
+
+*https://jira.issues.couchbase.com/browse/K8S-4415[K8S-4415]*::
+The `cao.couchbase.com/additionalArgs` annotation applies to backups, merges and restores, and restores can force-delete the backup repository lock file.
+
+*https://jira.issues.couchbase.com/browse/K8S-3702[K8S-3702]*::
+The `CouchbaseBackup` status lists the existing backups before a backup starts.
+
+*https://jira.issues.couchbase.com/browse/K8S-3645[K8S-3645]*::
+The `CouchbaseBackupRestore` status reports `Completed` after a successful restore.
+
+*https://jira.issues.couchbase.com/browse/K8S-3698[K8S-3698]*::
+Fixed an issue where an immediate incremental backup failed if the previous immediate incremental backup job was deleted while it ran.
+
+*https://jira.issues.couchbase.com/browse/K8S-3714[K8S-3714]*::
+Old backups are now removed before a new backup is created, rather than after it completes.
+
+*https://jira.issues.couchbase.com/browse/K8S-3450[K8S-3450]*::
+The image logs when it starts cbbackupmgr.
+
+*https://jira.issues.couchbase.com/browse/K8S-4401[K8S-4401]*::
+The image includes cbbackupmgr 7.6.8.
+
 == Feedback
 
 You can have a big impact on future versions of the Operator (and its documentation) by providing Couchbase with your direct feedback and observations.
