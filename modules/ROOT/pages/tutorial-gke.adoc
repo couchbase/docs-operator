@@ -99,6 +99,15 @@ $ gcloud container clusters get-credentials cb-gke \
 +
 The command makes the cluster the current context for `kubectl`.
 
+. Check that `kubectl` reaches the cluster:
++
+[source,console]
+----
+$ kubectl get nodes
+----
++
+The list shows 3 nodes with the status `Ready`.
+
 . Give your Google Cloud account the `cluster-admin` role, which installing the Operator's custom resource definitions and the DAC requires:
 +
 [source,console]

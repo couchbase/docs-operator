@@ -133,6 +133,8 @@ include::partial$autogen-reference.adoc[]
 * Backup
  ** xref:tutorial-velero-backup.adoc[Backup with VMware Velero]
 * Cloud Platforms
+ ** xref:tutorial-eks.adoc[Amazon Elastic Kubernetes Service]
+ ** xref:tutorial-aks.adoc[Azure Kubernetes Service]
  ** xref:tutorial-gke.adoc[Google Kubernetes Engine]
 * Encryption at Rest
  ** xref:tutorial-encryption-at-rest.adoc[Encryption at Rest]
