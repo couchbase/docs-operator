@@ -268,7 +268,7 @@ $ sudo systemctl cat docker
 Add the following values to the service file:
 [source,bash]
 ----
-LimitNOFILE=40960
+LimitNOFILE=200000
 LimitCORE=infinity
 LimitMEMLOCK=infinity
 ----
@@ -293,7 +293,7 @@ $ vi /etc/init/docker.conf
 And the following values to the service configuration:
 [source,bash]
 ----
-limit nofile 40960
+limit nofile 200000
 limit core unlimited unlimited
 limit memlock unlimited unlimited
 ----
