@@ -125,24 +125,18 @@ spec:
     - metadata:
         name: local
         annotations:
-            "storage.couchbase.com/local": true
+          "storage.couchbase.com/local": "true"
       spec:
-      storageClassName: "local-disk"
-      resources:
-        requests:
-          storage: 50Gi
-    - metadata:
-        name: logging
-      spec:
-        storageClassName: "standard"
+        storageClassName: "local-disk"
         resources:
           requests:
-            storage: 5Gi
+            storage: 50Gi
 ----
 
 By adding the `storage.couchbase.com/local` annotation, this informs Operator that references to this template on a single pod should all be mounted inside a single PV.  This simplifies setting up your LPV by allowing you to allocate an entire disk for a PV.
 
-This would allow you to specify the volumes for a server group as such:
+The `data`, `index` and `analytics` volume mounts require the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-servers-volumemounts-default[`couchbaseclusters.spec.servers.volumeMounts.default`] volume mount.
+This would allow you to specify the volumes for a server group as such, with every volume mount on the `local` template:
 
 [source,yaml]
 ----
@@ -163,7 +157,7 @@ spec:
         - eventing
         - analytics
       volumeMounts:
-        logging: logging
+        default: local
         data:  local
         index: local
         analytics:
@@ -173,19 +167,13 @@ spec:
     - metadata:
         name: local
         annotations:
-            "storage.couchbase.com/local": true
+          "storage.couchbase.com/local": "true"
       spec:
-      storageClassName: "local-disk"
-      resources:
-        requests:
-          storage: 50Gi
-    - metadata:
-        name: logging
-      spec:
-        storageClassName: "standard"
+        storageClassName: "local-disk"
         resources:
           requests:
-            storage: 5Gi          
+            storage: 50Gi
 ----
 
-This would place all "local" volumes onto a single persistent volume claim (PVC) mounted under sub-directories, while the logging would be placed in its own PVC.
+This places every volume mount that references the `local` template, `default` included, onto a single persistent volume claim (PVC), each mounted under its own sub-directory.
+The `default` volume holds the configuration and logs.
