@@ -550,16 +550,17 @@ For the image to use with this Operator release, see xref:prerequisite-and-setup
 === Operator Backup 1.7.0
 
 Includes cbbackupmgr 8.5.0.
-Operator 2.10 requires this image, or a later one.
+Operator 2.10 requires this image or later.
 
 *https://jira.issues.couchbase.com/browse/K8S-4113[K8S-4113]*::
 Restores can recover a bucket to a point in time from its continuous backups.
 
 *https://jira.issues.couchbase.com/browse/K8S-4352[K8S-4352]*::
-Backups can be written to, and restored from, write once, read many (WORM) storage.
+Backups can be written to, and restored from, write once, read many storage.
+See xref:whats-new.adoc[What's New].
 
 *https://jira.issues.couchbase.com/browse/K8S-4881[K8S-4881]*::
-The image writes backup and restore status through the status subresource.
+The image writes backup and restore status through the `status` subresource of each resource.
 
 *https://jira.issues.couchbase.com/browse/K8S-4929[K8S-4929]*::
 After an administrator password rotation, a backup that fails to authenticate retries with the new credentials.
