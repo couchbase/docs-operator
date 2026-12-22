@@ -845,7 +845,22 @@ spec:
 === Configure Instance Metadata Authentication
 
 To allow backup to automatically use the instance metadata API for authentication, enable the xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-useiam[`couchbasebackups.spec.objectStore.useIAM`] parameter. By default this is disabled.
-When using Azure and GCP this is all that's required, for AWS a secret with the region key set must be provided.
+When using Azure and GCP this is all that's required.
+For AWS S3, the backup reads the region from the secret named in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-secret[`couchbasebackups.spec.objectStore.secret`], so create a secret that holds the `region` key.
+The access key ID and secret access key are not needed: when you enable `useIAM`, the backup ignores them.
+
+[source,yaml]
+----
+apiVersion: v1
+kind: Secret
+metadata:
+  name: s3-region-secret
+type: Opaque
+stringData:
+  region: <aws-region>
+----
+
+Reference this secret in your `CouchbaseBackup` and `CouchbaseBackupRestore` objects:
 
 [source,yaml,subs="attributes,verbatim"]
 ----
