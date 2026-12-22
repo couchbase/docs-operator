@@ -845,7 +845,8 @@ spec:
 === Configure Instance Metadata Authentication
 
 To allow backup to automatically use the instance metadata API for authentication, enable the xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-useiam[`couchbasebackups.spec.objectStore.useIAM`] parameter. By default this is disabled.
-When using Azure and GCP this is all that's required, for AWS a secret with the region key set must be provided.
+When using GCP this is all that's required, for AWS a secret with the region key set must be provided.
+For Azure, also set the storage account name, as described in <<azure>>.
 
 [source,yaml,subs="attributes,verbatim"]
 ----
@@ -863,14 +864,37 @@ spec:
 When using AWS, if you have attached the IAM Role to an EKS node directly then this is sufficient configuration.
 If you have link:https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html[setup IAM roles for service accounts^], the role `ARN` annotation must be applied to the backup service account either manually or when running `cao` using `cao create backup --iam-role-arn arn:aws:iam::<ACCOUNT_ID>:role/<IAM_ROLE_NAME>`
 
-=== GCP
+==== GCP
 Applications running on a GKE cluster will attempt to use the default Compute Engine service account.
 To provide more granular control use Workload Identity. For how to setup Workload Identity with GCP follow link:https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity[Use Workload Identity^]
 
 By default the service account to annotate will be `couchbase-backup`.
 
-=== Azure
-Workload Identity support is not yet available.
+[#azure]
+==== Azure
+When using Azure, backup and restore authenticate through the Azure Instance Metadata Service with the managed identity assigned to the Kubernetes nodes.
+Backup uses this managed identity rather than Azure Kubernetes Service (AKS) Workload Identity.
+
+To configure it:
+
+. Give the managed identity a Blob Storage data role, such as Storage Blob Data Contributor, on the storage account.
+For the steps, see link:https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access[Assign an Azure role for access to blob data^].
+. Set the `AZURE_STORAGE_ACCOUNT` environment variable to the storage account name, in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-env[`couchbasebackups.spec.env`] and in xref:resource/couchbasebackuprestore.adoc#couchbasebackuprestores-spec-env[`couchbasebackuprestores.spec.env`].
+. If the nodes have multiple user-assigned managed identities, also set `AZURE_CLIENT_ID` to the client ID of the identity to use.
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseBackup
+spec:
+  ...
+  objectStore:
+    useIAM: true
+    uri: az://example-container
+  env:
+  - name: AZURE_STORAGE_ACCOUNT
+    value: <storage-account-name>
+----
 
 === Configure Cloud Store Backup
 
