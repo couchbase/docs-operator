@@ -17,11 +17,11 @@ TIP: Pods will be created with the `cluster.local` suffix in the search path, so
 
 == `couchbase-srv`
 
-This service is similar to the previous in that it creates endpoints for the admin ports and is headless.  The key difference however is that this service is restricted to only the Couchbase nodes with the data service enabled.
+Like the `couchbase` service, this service is headless. It creates endpoints for data service ports 11210 and 11207 (TLS) on the Couchbase nodes with the data service enabled.
 
-This is the service that should be used for service discovery when boot-strapping Couchbase clients.  The Couchbase client libraries have two possible ways of getting the cluster map (describing where the nodes are and vBucket mappings); one is via the admin service the other via the data service.  The former is preferred as boot-strapping against a non-data node may fail.
+This is the service that should be used for service discovery when boot-strapping Couchbase clients.  The Couchbase client libraries query the SRV record that this service publishes to discover the cluster, then fetch the cluster map (describing where the nodes are and vBucket mappings) from the data service. This is why the service references the Couchbase nodes with the data service enabled.
 
-The SRV record used in a Couchbase client is in the form `_couchbase._tcp.couchbase.default.srv.cluster.local.` or `_couchbases._tcp.couchbase.default.srv.cluster.local.` if using the TLS scheme.  Again this allows you to access a specific Couchbase cluster in a specific name space.
+The SRV record used in a Couchbase client is in the form `_couchbase._tcp.couchbase-srv.default.svc.cluster.local.` or `_couchbases._tcp.couchbase-srv.default.svc.cluster.local.` if using the TLS scheme.  Again this allows you to access a specific Couchbase cluster in a specific name space.
 
 NOTE: For further information on connecting clients please refer to the xref:howto-client-sdks.adoc[full documentation].
 
