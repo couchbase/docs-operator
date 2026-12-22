@@ -49,6 +49,47 @@ then ensure you have installed your client certificate/key into your browser too
 As you are connecting to `localhost` it is also important that your cluster administrator has added the `localhost` subject alternative address name into the cluster TLS certificate.
 ====
 
+== The Admin Console Service
+
+The Couchbase Kubernetes Operator can create a Kubernetes service for the Couchbase UI.
+To create it, set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-exposeadminconsole[`couchbaseclusters.spec.networking.exposeAdminConsole`] to `true`.
+The service's name is the cluster name with a `-ui` suffix: for a cluster named `cb-example`, the service is `cb-example-ui`.
+
+To configure the service, use xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-adminconsoleservicetemplate[`couchbaseclusters.spec.networking.adminConsoleServiceTemplate`].
+The template sets the service's labels, annotations, and specification, such as its type:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseCluster
+metadata:
+  name: cb-example
+spec:
+  networking:
+    exposeAdminConsole: true # <.>
+    adminConsoleServiceTemplate:
+      metadata:
+        annotations:
+          example.com/owner: platform-team # <.>
+      spec:
+        type: NodePort # <.>
+----
+
+<.> Creates the `cb-example-ui` service.
+<.> Adds an annotation to the service.
+<.> Sets the service type.
+Use `LoadBalancer` to give the service an external address.
+
+The Operator sets the service's name, selector, and ports.
+These override any values the template gives for them.
+
+Couchbase UI authentication cookies are valid for the pod that issued them.
+The Operator therefore sets client IP session affinity on the service, so that each browser keeps connecting to the same pod.
+On AWS (`spec.platform: aws`), a `LoadBalancer` service relies on the load balancer keeping each connection open instead.
+
+A `LoadBalancer` service exposes the TLS port, 18091, and not port 8091.
+Connect to it with `\https://_<address>_:18091`.
+
 == DNS Based Addressing
 
 If you are using the xref:concept-couchbase-networking.adoc#public-networking-with-external-dns[public networking with External DNS] network configuration then DNS based addressing can be used.
