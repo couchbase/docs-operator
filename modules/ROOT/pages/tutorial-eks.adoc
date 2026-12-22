@@ -1,0 +1,283 @@
+= Deploy Couchbase on Amazon Elastic Kubernetes Service
+:page-aliases: install-eks
+:description: Create an Amazon Elastic Kubernetes Service cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$constants.adoc[]
+
+[abstract]
+Create an Amazon Elastic Kubernetes Service cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$tutorial.adoc[]
+
+At the end of this tutorial you have an Amazon Elastic Kubernetes Service (EKS) cluster running the Couchbase Kubernetes Operator, the Operator's dynamic admission controller (DAC), and a 3-node Couchbase cluster on Amazon Elastic Block Store (EBS) persistent volumes.
+
+The steps use `eksctl`, the AWS CLI, and the `us-east-2` region.
+To use another region, replace `us-east-2` in every command and file.
+
+[#prerequisites]
+== Prerequisites
+
+* An AWS account, and an AWS Identity and Access Management (IAM) identity that can create EKS clusters, IAM roles, OpenID Connect (OIDC) providers, CloudFormation stacks, and EC2 resources such as virtual private clouds (VPCs) and instances.
+See https://eksctl.io/usage/minimum-iam-policies/[Minimum IAM policies^] for `eksctl`.
+* The https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html[AWS CLI^] version 2 (`aws`), a recent release, configured with that identity.
+* The latest release of https://eksctl.io/installation/[`eksctl`^].
+Each `eksctl` release supports the Kubernetes versions that EKS offered when it was released.
+* https://kubernetes.io/docs/tasks/tools/[`kubectl`^].
+* https://helm.sh/docs/intro/install/[Helm^] 3.1 or later.
+See xref:helm-setup-guide.adoc[].
+* A Couchbase Server Enterprise Edition license.
+The Couchbase Helm Chart deploys Couchbase Server Enterprise Edition.
+
+[#check-aws-cli]
+== Check the AWS CLI
+
+. Check that the AWS CLI uses the identity you want to create the cluster with:
++
+[source,console]
+----
+$ aws sts get-caller-identity
+----
++
+`eksctl` uses the same credentials.
+
+[#create-eks-cluster]
+== Create an EKS Cluster
+
+Create an EKS cluster with a managed node group of 3 nodes, and the Amazon EBS Container Storage Interface (CSI) driver, which creates the persistent volumes.
+
+. List the Kubernetes versions that EKS offers:
++
+[source,console]
+----
+$ aws eks describe-cluster-versions \
+  --region us-east-2 \
+  --query "clusterVersions[].clusterVersion"
+----
+
+. Choose a version in EKS standard support whose minor version is in the Open Source Kubernetes range in the xref:prerequisite-and-setup.adoc#table-operator-compatibility[Kubernetes compatibility table].
+EKS charges more for versions in extended support.
+Give the minor version only, without a patch number: EKS uses the newest patch release of that minor version.
+
+. Create a file named `eks-cluster.yaml`:
++
+[source,yaml]
+----
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: cb-eks
+  region: us-east-2
+  version: "<EKS_VERSION>"
+iam:
+  withOIDC: true
+addons:
+  - name: aws-ebs-csi-driver
+    wellKnownPolicies:
+      ebsCSIController: true
+managedNodeGroups:
+  - name: cb-nodes
+    instanceType: m5.xlarge
+    desiredCapacity: 3
+----
++
+`withOIDC` and `wellKnownPolicies` give the EBS CSI driver an IAM role that can create and delete EBS volumes.
+
+. Create the cluster:
++
+[source,console]
+----
+$ eksctl create cluster -f eks-cluster.yaml
+----
++
+The command returns when the cluster and its nodes are running.
+
+[#connect-kubectl]
+== Connect `kubectl`
+
+`eksctl` adds the cluster to your Kubernetes configuration and makes it the current context for `kubectl`.
+
+. Check that `kubectl` reaches the cluster:
++
+[source,console]
+----
+$ kubectl get nodes
+----
++
+The list shows 3 nodes with the status `Ready`.
+
+To connect `kubectl` from another computer, run:
+
+[source,console]
+----
+$ aws eks update-kubeconfig --region us-east-2 --name cb-eks
+----
+
+[#add-storage-class]
+== Add a Storage Class
+
+Create a storage class that binds each persistent volume after Kubernetes schedules its pod.
+With `WaitForFirstConsumer`, the EBS CSI driver creates each volume in the Availability Zone of the node that runs the pod.
+
+. Create a file named `storage-class.yaml`:
++
+[source,yaml]
+----
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: dynamic-bound
+parameters:
+  type: gp3
+provisioner: ebs.csi.aws.com
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+----
++
+For the volume types to use in production, see xref:prerequisite-cloud.adoc#eks-best-practices[Best Practices] for Amazon EKS.
+
+. Create the storage class:
++
+[source,console]
+----
+$ kubectl apply -f storage-class.yaml
+----
+
+[#install-helm]
+== Install the Operator and a Couchbase Cluster
+
+The Couchbase Helm Chart installs the Operator, the DAC, and a Couchbase cluster in a single release.
+
+. Add the chart repository and update the index:
++
+[source,console]
+----
+$ helm repo add couchbase https://couchbase-partners.github.io/helm-charts/
+$ helm repo update
+----
+
+. Create a file named `eks-values.yaml` that names the cluster and gives each Couchbase pod a persistent volume from the `dynamic-bound` storage class:
++
+[source,yaml]
+----
+cluster:
+  name: cb-eks
+  servers:
+    default:
+      volumeMounts:
+        default: couchbase
+        data: couchbase
+  volumeClaimTemplates:
+    - metadata:
+        name: couchbase
+      spec:
+        storageClassName: dynamic-bound
+        resources:
+          requests:
+            storage: 10Gi
+----
++
+The chart's default server class runs 3 Couchbase pods with every service.
+xref:helm-couchbase-config.adoc[] lists every value you can set.
+
+. Install the chart in a new `couchbase` namespace:
++
+[source,console,subs="attributes,verbatim"]
+----
+$ helm install cb-eks \
+  --namespace couchbase \
+  --create-namespace \
+  -f eks-values.yaml \
+  {helm-repo}
+----
++
+The output includes the `kubectl port-forward` command, the username, and the password for the Couchbase web console.
+`helm install` installs the newest version of the chart.
+To install a specific version, see xref:helm-setup-guide.adoc[].
+
+[#check-cluster]
+== Check the Cluster and Open the Web Console
+
+. Wait until the Operator reports the Couchbase cluster as available:
++
+[source,console]
+----
+$ kubectl wait couchbasecluster/cb-eks \
+  --namespace couchbase \
+  --for condition=Available \
+  --timeout 15m
+----
+
+. List the Couchbase pods:
++
+[source,console]
+----
+$ kubectl get pods --namespace couchbase -l couchbase_cluster=cb-eks
+----
++
+The list shows the pods `cb-eks-0000`, `cb-eks-0001`, and `cb-eks-0002` with the status `Running`.
+
+. Get the password of the `Administrator` user:
++
+[source,console]
+----
+$ kubectl get secret auth-cb-eks-cb-eks --namespace couchbase \
+  -o jsonpath='{.data.password}' | base64 --decode; echo
+----
+
+. Forward the web console port of the first pod to your computer:
++
+[source,console]
+----
+$ kubectl port-forward --namespace couchbase cb-eks-0000 8091:8091
+----
+
+. Open http://localhost:8091 in a browser and log in as `Administrator` with the password.
+
+xref:howto-ui.adoc[] describes other ways to reach the web console.
+
+[#delete-resources]
+== Delete the Resources
+
+Delete the resources in this order, so the EBS CSI driver also deletes the EBS volumes the cluster used.
+
+. Uninstall the Helm release:
++
+[source,console]
+----
+$ helm uninstall cb-eks --namespace couchbase
+----
+
+. Delete the namespace and its persistent volume claims:
++
+[source,console]
+----
+$ kubectl delete namespace couchbase
+----
+
+. List the persistent volumes, and repeat until none of them has the storage class `dynamic-bound`:
++
+[source,console]
+----
+$ kubectl get pv
+----
++
+The EBS CSI driver deletes each EBS volume after its persistent volume is gone.
+
+. Delete the EKS cluster, its node group, and the VPC that `eksctl` created:
++
+[source,console]
+----
+$ eksctl delete cluster -f eks-cluster.yaml --wait
+----
++
+With `--wait`, the command returns when AWS has deleted the resources.
+
+[#next-steps]
+== Next Steps
+
+* xref:howto-tls.adoc[Configure TLS] for the Couchbase cluster.
+* xref:howto-backup.adoc[Back up] the Couchbase cluster.
+* xref:howto-xdcr.adoc[Replicate data with XDCR] to a second Couchbase cluster.
+To replicate between EKS clusters, set up the network in the xref:prerequisite-cloud.adoc#amazon-eks[Amazon EKS] section of xref:prerequisite-cloud.adoc[] first.
+Give each EKS cluster a VPC address range that does not overlap the other's, with `vpc.cidr` in its `eksctl` configuration file.
+* xref:helm-managing-guide.adoc[Manage the Helm release], including upgrades.
