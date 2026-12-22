@@ -117,6 +117,60 @@ It will also cause the Operator to create separate services that are visible ext
 
 Additionally xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-networking-dns-domain[`couchbaseclusters.spec.networking.dns.domain`] is specified when using <<public-networking-with-external-dns>>, populating the cluster node maps with DNS names and annotating the services so https://github.com/kubernetes-sigs/external-dns[External DNS^] can replicate this to a cloud DDNS service provider.
 
+[[exposed-feature-values]]
+=== Exposed Feature Values
+
+Set `couchbaseclusters.spec.networking.exposedFeatures` to a list of the following features.
+Each feature adds a set of ports to the service the Operator creates for each pod.
+
+.Exposed features and the ports they expose
+[#table-exposed-features,cols="1,2,2",options="header"]
+|===
+| Feature | Use it for | Ports exposed (plain/TLS)
+
+| `admin`
+| Access to the Couchbase Server UI and REST API.
+| Admin: 8091/18091
+
+| `xdcr`
+| Replicating to this cluster with XDCR.
+| Admin: 8091/18091
+
+Data: 11210/11207, views 8092/18092
+
+| `client`
+| Connecting client SDKs.
+| Admin: 8091/18091
+
+Data: 11210/11207, views 8092/18092
+
+Query: 8093/18093
+
+Search: 8094/18094
+
+Analytics: 8095/18095
+
+Eventing: 8096/18096
+
+| `backup`
+| Backing up and restoring the cluster from outside Kubernetes.
+| Every `client` port
+
+Index: 9102/19102
+
+| `external-cluster-connection`
+| xref:concept-migration.adoc[Migrating a cluster] that runs outside Kubernetes.
+The source cluster's nodes connect to the new pods directly.
+| Every `backup` port
+
+Cluster management: 21100/21150
+
+Data, Index and Analytics node-to-node ports
+|===
+
+Each pod's service exposes only the ports of the services that pod runs, plus the admin port.
+With `external-cluster-connection`, it also exposes the cluster management ports and the node-to-node ports of the Data, Index and Analytics services that the pod runs.
+
 [[exposed-features-client-requirements]]
 === Supported Client Versions for use with Exposed Features
 
