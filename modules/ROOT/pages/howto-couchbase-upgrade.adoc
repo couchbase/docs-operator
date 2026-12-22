@@ -131,7 +131,9 @@ The Operator upgrades any remaining pods not listed by using alphabetical order.
 
 === Order Upgrades by Server Group
 
-Assuming `spec.image` is equal to a version earlier than `couchbase/server:8.0.0`, update the manifest to:
+To upgrade a cluster one server group at a time, set `upgradeOrderType` to `ServerGroups` and set `maxUpgradable` to the number of pods in each server group.
+
+Assuming `spec.image` is equal to a version earlier than `couchbase/server:8.0.0`, and the cluster runs 9 pods spread across 3 server groups, update the manifest to:
 
 [source,yaml]
 ----
@@ -142,17 +144,40 @@ spec:
     - zone-1
     - zone-2
     - zone-3
+  servers:
+  - name: all_services
+    services:
+    - data
+    - index
+    - query
+    size: 9
   image: couchbase/server:8.0.0 # <.>
   upgrade:
+    upgradeProcess: SwapRebalance
+    upgradeStrategy: RollingUpgrade # <.>
+    rollingUpgrade:
+      maxUpgradable: 3 # <.>
+    stabilizationPeriod: 5m # <.>
     upgradeOrderType: ServerGroups # <.>
-    upgradeOrder # <.>
+    upgradeOrder: # <.>
       - zone-3
 ----
 
 <.> The version to which you want to upgrade.
+<.> Upgrade the pods in cycles.
+With `RollingUpgrade`, each cycle upgrades pods from one server group only.
+<.> Upgrade up to 3 pods in each cycle, which is all the pods in one server group of this cluster.
+The Operator limits the number of pods upgraded in each cycle to the smaller value between `spec.upgrade.rollingUpgrade.maxUpgradable` and the number of pods still to upgrade in the current server group.
+If you set neither `maxUpgradable` nor `maxUpgradablePercent`, the Operator upgrades 1 pod per cycle.
+<.> Wait 5 minutes after each cycle before starting the next one.
 <.> The order type you want the Operator to use.
 <.> Upgrade pods running in server group `zone-3` first.
-The Operator upgrades pods running in server groups not in this list, `zone-1` and `zone-2`, in the order defined in the `couchbasecluster.spec.serverGroups` list.
+The Operator then upgrades pods running in server groups not in this list in alphabetical order: `zone-1`, then `zone-2`.
+
+The Operator does not start on the next server group until it has upgraded every pod in the current one.
+While other pods in the group remain to be upgraded, the Operator holds back the pod that runs the cluster orchestrator, so a server group that contains it can take one extra cycle.
+
+`InPlaceUpgrade` upgrades 1 pod at a time, so use `SwapRebalance` to upgrade the pods of a server group together.
 
 Pods created before you turned on server groups do not belong to any server group.
 The Operator upgrades these pods first, in alphabetical order, with the orchestrator pod last.
