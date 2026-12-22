@@ -37,7 +37,7 @@ NOTE: For further information on configuring the admin console please refer to t
 
 This service is created on a per-Couchbase node basis.  It maps from a node port to an individual instance.  The traffic policy is also set to only allow access on the host Kubernetes node to avoid re-routing network traffic and affecting network latency.
 
-These services are optional and are enabled with the `spec.exposedFeatures` property of the cluster manifest.  By exposing features you add ports to the set of those which are available via the node port service.  For example enabling the `xdcr` feature will expose the admin, index and data ports.
+These services are optional and are enabled with the `spec.networking.exposedFeatures` property of the cluster manifest.  By exposing features you add ports to the set of those which are available via the node port service.  For example, enabling the `xdcr` feature exposes the admin and data ports.  xref:concept-couchbase-networking.adoc#exposed-feature-values[Exposed Feature Values] lists the ports each feature exposes.
 
 These ports are not intended for use by the end user, but rather clients who cannot route directly into the pod network, but can reach the cluster network, or those who do not have DNS resolution outside of the Kubernetes cluster.
 
