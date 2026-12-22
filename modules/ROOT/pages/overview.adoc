@@ -15,7 +15,7 @@ The Operator is certified on the following platforms:
 * xref:install-kubernetes.adoc[Kubernetes]
 * xref:install-openshift.adoc[Red Hat OpenShift]
 * Amazon EKS
-* Google GKE
+* xref:tutorial-gke.adoc[Google GKE]
 * Microsoft AKS
 
 [NOTE]

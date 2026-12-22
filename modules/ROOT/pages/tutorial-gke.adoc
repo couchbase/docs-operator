@@ -1,0 +1,279 @@
+= Deploy Couchbase on Google Kubernetes Engine
+:page-aliases: install-gke
+:description: Create a Google Kubernetes Engine cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$constants.adoc[]
+
+[abstract]
+Create a Google Kubernetes Engine cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$tutorial.adoc[]
+
+At the end of this tutorial you have a regional Google Kubernetes Engine (GKE) Standard cluster running the Couchbase Kubernetes Operator, the Operator's dynamic admission controller (DAC), and a 3-node Couchbase cluster on persistent volumes.
+
+The steps use the Google Cloud CLI and the `us-central1` region.
+To use another region, replace `us-central1` in every command.
+You can also create the GKE cluster in the https://console.cloud.google.com/[Google Cloud console^].
+
+[#prerequisites]
+== Prerequisites
+
+* A Google Cloud project with billing enabled, and an account that can create GKE clusters in it.
+* The https://cloud.google.com/sdk/docs/install[Google Cloud CLI^] (`gcloud`).
+* https://kubernetes.io/docs/tasks/tools/[`kubectl`^].
+* https://helm.sh/docs/intro/install/[Helm^] 3.1 or later.
+See xref:helm-setup-guide.adoc[].
+* A Couchbase Server Enterprise Edition license.
+The Couchbase Helm Chart deploys Couchbase Server Enterprise Edition.
+
+[#set-up-gcloud]
+== Set Up the Google Cloud CLI
+
+. Log in to Google Cloud:
++
+[source,console]
+----
+$ gcloud auth login
+----
+
+. Set the project that GKE creates resources in:
++
+[source,console]
+----
+$ gcloud config set project <PROJECT_ID>
+----
+
+. Install the GKE authentication plug-in, which `kubectl` uses to log in to the cluster:
++
+[source,console]
+----
+$ gcloud components install gke-gcloud-auth-plugin
+----
+
+[#create-gke-cluster]
+== Create a GKE Cluster
+
+Create a regional GKE Standard cluster, with 1 node in each zone of the region.
+
+. List the Kubernetes versions that the GKE `REGULAR` release channel offers in the region:
++
+[source,console]
+----
+$ gcloud container get-server-config \
+  --region us-central1 \
+  --flatten "channels" \
+  --filter "channels.channel=REGULAR" \
+  --format "yaml(channels.channel,channels.validVersions)"
+----
+
+. Choose a version whose minor version is in the Open Source Kubernetes range in the xref:prerequisite-and-setup.adoc#table-operator-compatibility[Kubernetes compatibility table].
+
+. Create the cluster:
++
+[source,console]
+----
+$ gcloud container clusters create cb-gke \
+  --region us-central1 \
+  --release-channel regular \
+  --cluster-version <GKE_VERSION> \
+  --machine-type n2-standard-4 \
+  --num-nodes 1
+----
++
+`--num-nodes` sets the number of nodes in each zone of the region, so the cluster has 3 nodes.
+The command returns when the cluster is running.
+
+Use a GKE Standard cluster for these steps, not an Autopilot cluster.
+
+[#connect-kubectl]
+== Connect `kubectl` and Grant Permissions
+
+. Add the cluster's credentials to your Kubernetes configuration:
++
+[source,console]
+----
+$ gcloud container clusters get-credentials cb-gke \
+  --region us-central1 \
+  --project <PROJECT_ID>
+----
++
+The command makes the cluster the current context for `kubectl`.
+
+. Give your Google Cloud account the `cluster-admin` role, which installing the Operator's custom resource definitions and the DAC requires:
++
+[source,console]
+----
+$ kubectl create clusterrolebinding cb-gke-admin-binding \
+  --clusterrole cluster-admin \
+  --user <GOOGLE_ACCOUNT_EMAIL>
+----
++
+`<GOOGLE_ACCOUNT_EMAIL>` is the account you logged in with.
+xref:prerequisite-cloud.adoc#authorization[Authorization] in xref:prerequisite-cloud.adoc[] has more detail.
+
+Before you install the Operator, add the firewall rule in xref:prerequisite-cloud.adoc#firewalling[Firewalling], so the GKE control plane can reach the DAC on port 8443.
+
+[#add-storage-class]
+== Add a Storage Class
+
+Create a storage class that binds each persistent volume after Kubernetes schedules its pod.
+With `WaitForFirstConsumer`, GKE creates each disk in the zone of the node that runs the pod.
+
+. Create a file named `storage-class.yaml`:
++
+[source,yaml]
+----
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: dynamic-bound
+parameters:
+  type: pd-standard
+provisioner: kubernetes.io/gce-pd
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+----
+
+. Create the storage class:
++
+[source,console]
+----
+$ kubectl apply -f storage-class.yaml
+----
+
+[#install-helm]
+== Install the Operator and a Couchbase Cluster
+
+The Couchbase Helm Chart installs the Operator, the DAC, and a Couchbase cluster in a single release.
+
+. Add the chart repository and update the index:
++
+[source,console]
+----
+$ helm repo add couchbase https://couchbase-partners.github.io/helm-charts/
+$ helm repo update
+----
+
+. Create a file named `gke-values.yaml` that names the cluster and gives each Couchbase pod a persistent volume from the `dynamic-bound` storage class:
++
+[source,yaml]
+----
+cluster:
+  name: cb-gke
+  servers:
+    default:
+      volumeMounts:
+        default: couchbase
+        data: couchbase
+  volumeClaimTemplates:
+    - metadata:
+        name: couchbase
+      spec:
+        storageClassName: dynamic-bound
+        resources:
+          requests:
+            storage: 10Gi
+----
++
+The chart's default server class runs 3 Couchbase pods with every service.
+xref:helm-couchbase-config.adoc[] lists every value you can set.
+
+. Install the chart in a new `couchbase` namespace:
++
+[source,console,subs="attributes,verbatim"]
+----
+$ helm install cb-gke \
+  --namespace couchbase \
+  --create-namespace \
+  -f gke-values.yaml \
+  {helm-repo}
+----
++
+The output includes the `kubectl port-forward` command, the username, and the password for the Couchbase web console.
+`helm install` installs the newest version of the chart.
+To install a specific version, see xref:helm-setup-guide.adoc[].
+
+[#check-cluster]
+== Check the Cluster and Open the Web Console
+
+. Wait until the Operator reports the Couchbase cluster as available:
++
+[source,console]
+----
+$ kubectl wait couchbasecluster/cb-gke \
+  --namespace couchbase \
+  --for condition=Available \
+  --timeout 15m
+----
+
+. List the Couchbase pods:
++
+[source,console]
+----
+$ kubectl get pods --namespace couchbase -l couchbase_cluster=cb-gke
+----
++
+The list shows the pods `cb-gke-0000`, `cb-gke-0001`, and `cb-gke-0002` with the status `Running`.
+
+. Get the password of the `Administrator` user:
++
+[source,console]
+----
+$ kubectl get secret auth-cb-gke-cb-gke --namespace couchbase \
+  -o jsonpath='{.data.password}' | base64 --decode; echo
+----
+
+. Forward the web console port of the first pod to your computer:
++
+[source,console]
+----
+$ kubectl port-forward --namespace couchbase cb-gke-0000 8091:8091
+----
+
+. Open http://localhost:8091 in a browser and log in as `Administrator` with the password.
+
+xref:howto-ui.adoc[] describes other ways to reach the web console.
+
+[#delete-resources]
+== Delete the Resources
+
+Delete the resources in this order, so GKE also deletes the persistent disks the cluster used.
+
+. Uninstall the Helm release:
++
+[source,console]
+----
+$ helm uninstall cb-gke --namespace couchbase
+----
+
+. Delete the namespace and its persistent volume claims:
++
+[source,console]
+----
+$ kubectl delete namespace couchbase
+----
+
+. List the persistent volumes, and repeat until none of them has the storage class `dynamic-bound`:
++
+[source,console]
+----
+$ kubectl get pv
+----
++
+GKE deletes each disk after its persistent volume is gone.
+
+. Delete the GKE cluster:
++
+[source,console]
+----
+$ gcloud container clusters delete cb-gke --region us-central1
+----
+
+[#next-steps]
+== Next Steps
+
+* xref:howto-tls.adoc[Configure TLS] for the Couchbase cluster.
+* xref:howto-backup.adoc[Back up] the Couchbase cluster.
+* xref:howto-xdcr.adoc[Replicate data with XDCR] to a second Couchbase cluster.
+To replicate between GKE clusters, set up the network in the xref:prerequisite-cloud.adoc#google-gke[Google GKE] section of xref:prerequisite-cloud.adoc[] first.
+* xref:helm-managing-guide.adoc[Manage the Helm release], including upgrades.

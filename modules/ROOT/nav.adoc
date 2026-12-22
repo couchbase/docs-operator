@@ -134,6 +134,8 @@ include::partial$autogen-reference.adoc[]
  ** xref:tutorial-autoscale-query.adoc[Autoscaling Couchbase Query Service]
 * Backup
  ** xref:tutorial-velero-backup.adoc[Backup with VMware Velero]
+* Cloud Platforms
+ ** xref:tutorial-gke.adoc[Google Kubernetes Engine]
 * Encryption at Rest
  ** xref:tutorial-encryption-at-rest.adoc[Encryption at Rest]
 * Logging
