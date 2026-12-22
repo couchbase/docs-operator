@@ -50,6 +50,7 @@ By default Couchbase Operator will schedule pods to server groups in lexical ord
 The shuffling is pseudo-random and is based on the cluster name and namespace, so the same cluster/namespace combination will always shuffle the server groups in the same order.
 Accepts either `true` or `false`.
 
+[#pod-rescheduling]
 == Pod Rescheduling
 === Individual Pod Rescheduling
 ==== `cao.couchbase.com/reschedule`
@@ -111,3 +112,11 @@ Valid values are `info`, `debug`, `error` and `-2`.
 
 For 8.5.0+ clusters, file based rebalances are enabled by default. The Data Service may copy vBucket files directly from the source node to the destination node during the backfill phase of a vBucket move, instead of streaming the data over DCP. File based moves are significantly faster and use less CPU, memory and network.
 Use this annotation if you want to opt out of this behaviour and keep using DCP. 
+
+== TLS
+=== Server Certificate Validation
+==== `cao.couchbase.com/networking.tls.validateShortHostnames`
+Use this annotation to control whether the server certificate of a TLS-enabled cluster must contain the short wildcard subject alternative names `+*.<cluster>+` and `+*.<cluster>.<namespace>+`.
+When set to `false`, the dynamic admission controller and certificate verification accept a server certificate that lacks them.
+The certificate must still contain every other name in the xref:tutorial-tls.adoc#required-sans[list of required subject alternative names].
+Defaults to `true`, accepts either `true` or `false`.

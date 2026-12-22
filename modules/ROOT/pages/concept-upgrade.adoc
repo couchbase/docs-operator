@@ -10,7 +10,7 @@ The Couchbase Server version can be xref:howto-couchbase-upgrade.adoc[upgraded] 
 To upgrade a Couchbase Server cluster, in the CouchbaseCluster manifest, change the `couchbasecluster.spec.image` field to the upgrade version you want.
 The Operator upgrades the pods that run Couchbase Server in the Couchbase cluster.
 If necessary, you can roll back the cluster to the previous version by reverting changes made to the image field.
-The Operator then performs the rollback by reversing the upgrade process and applying the configured upgrade controls to the pods running the earlier cluster version.
+The Operator then replaces the pods running the new version with pods running the previous version.
 
 For more granular control, use `spec.upgrade` in the CouchbaseCluster manifest resource to manage the upgrade process.
 
@@ -112,7 +112,13 @@ NOTE: You can modify the Couchbase Server version during an upgrade only to roll
 The Operator supports rolling back an upgrade that's in progress.
 You can perform a rollback only while some pods still run the previous cluster version, which occurs only during an upgrade or when the cluster runs in mixed mode.
 After the cluster upgrade to new version is complete, it cannot be rolled back to its old version.
-To roll back, the Operator replaces the newly created pods with pods running the previous version and follows the strategy, process, and ordering defined in the <<#spec-upgrade-example,spec.upgrade example>>.
+To roll back, the Operator replaces the pods running the new version with pods running the previous version.
+By default, the Operator replaces these pods with a `SwapRebalance`, even when `upgradeProcess` is `InPlaceUpgrade`.
+The Operator does not start the previous version on volumes that the new version wrote.
+After an `InPlaceUpgrade`, the pods that replace the upgraded pods get new names and new volumes.
+
+The `upgradeStrategy`, `rollingUpgrade`, `stabilizationPeriod`, `upgradeOrderType`, and `upgradeOrder` settings in the <<#spec-upgrade-example,spec.upgrade example>> control how the rollback proceeds.
+During a rollback, the Operator replaces every pod running the new version, whatever the `previousVersionPodCount` value.
 
 ==== How to Rollback a Cluster
 

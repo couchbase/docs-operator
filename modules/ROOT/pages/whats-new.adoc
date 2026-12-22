@@ -111,6 +111,12 @@ This strategy is better suited for some larger clusters.
 You can specify a merge schedule on the CouchbaseBackup resource.
 * Support for specifying the `cao.couchbase.com/additionalArgs` annotation on CouchbaseBackup and CouchbaseRestore resources to pass additional `cbbackupmgr` arguments to the container.
 
+=== Deprecated Couchbase Server Versions
+
+Support for Couchbase Server 7.0 and 7.1 is deprecated and will be removed in a future release.
+Couchbase Kubernetes Operator 2.9 supports Couchbase Server 7.2 to 8.0.
+Upgrade clusters that run Couchbase Server 7.0 or 7.1 to a supported version, as described in xref:howto-couchbase-upgrade.adoc[Upgrade a Couchbase Deployment].
+
 == More Information
 
 * xref:server:introduction:whats-new.adoc[What's New in Couchbase Server]

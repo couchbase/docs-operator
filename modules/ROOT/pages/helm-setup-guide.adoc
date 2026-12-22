@@ -45,6 +45,14 @@ helm repo update
 
 == Install the Couchbase Helm Chart
 
+[IMPORTANT]
+====
+Helm installs the chart's Custom Resource Definitions (CRDs) when they're not already in the Kubernetes cluster, and leaves existing CRDs unchanged.
+To check whether the cluster already has Couchbase CRDs, run `kubectl get crds | grep couchbase.com`.
+If it has CRDs from an earlier version of the Kubernetes Operator, replace them with the chart's CRDs before you install the chart: follow the `helm pull` and `kubectl apply` steps in xref:helm-managing-guide.adoc#upgrading-the-kubernetes-operator[Upgrading the Kubernetes Operator], then run the install command in this section.
+Otherwise, `helm install` can fail with an `unknown field` error, such as `unknown field "storageBackend"`.
+====
+
 Use the following commands to install the default Couchbase Helm Chart.
 The default chart deploys the Kubernetes Operator, the Admission Controller, and a Couchbase cluster.
 

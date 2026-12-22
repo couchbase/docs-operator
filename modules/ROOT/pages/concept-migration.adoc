@@ -3,7 +3,11 @@
 [abstract]
 The Operator can manage the migration of an unmanaged Couchbase cluster to an Operator managed cluster running on Kubernetes.
 
-To perform a migration of an unmanaged Couchbase cluster to a managed Couchbase cluster, the main requirement is that there must be network access between the nodes of the source cluster and the nodes in the managed cluster. If a cluster is being migrated from EC2 to EKS then this can be achieved using External DNS and AWS Load Balancers. 
+To perform a migration of an unmanaged Couchbase cluster to a managed Couchbase cluster, the main requirement is that there must be network access between the nodes of the source cluster and the nodes in the managed cluster. If a cluster is being migrated from EC2 to EKS then this can be achieved using External DNS and AWS Load Balancers.
+
+When the source cluster runs outside Kubernetes, add `external-cluster-connection` to `spec.networking.exposedFeatures` in the managed cluster's spec.
+This exposes the ports the source cluster's nodes use to reach the new pods.
+See xref:concept-couchbase-networking.adoc#exposed-feature-values[Exposed Feature Values] for the ports each feature exposes.
 
 To migrate an existing cluster a Couchbase Cluster spec describing the state of the existing cluster needs to be created. This spec should contain the configuration of the existing cluster, most importantly the nodes that make up the existing cluster and the services that they run. The Operator will then recreate each of these nodes in Kubernetes and swap-rebalance them into the cluster while simultaneously removing their counterparts in the source cluster.
 
