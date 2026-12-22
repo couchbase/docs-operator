@@ -84,6 +84,9 @@ The connection string is determined by the xref:resource/couchbasecluster.adoc#c
 The connection string is in the form `couchbases://console._<dns-domain>_?network=external`.
 Given the DNS domain `my-cluster.acme.org`, to connect to the cluster using TLS use the connection string `couchbases://console.my-cluster.acme.org?network=external`.
 
+The `console` name stays the same as pods are added, removed or replaced.
+After connecting, the SDK learns each pod's per-pod DNS name, in the form `_<pod-name>_._<dns-domain>_`, from the cluster, so the connection string needs no per-pod DNS names.
+
 [NOTE]
 ====
 Use of client SDKs with this network configuration relies on support for DNAT, which in turn requires that the SDK support xref:concept-couchbase-networking.adoc#exposed-features[exposed features].

@@ -40,6 +40,50 @@ Refer to the xref:2.0@operator::howto-operator-upgrade.adoc[2.0.x version of thi
 The Operator should not be upgraded while any Couchbase clusters are in hibernation. Instructions to wake the cluster can be found in the xref:concept-hibernation.adoc[hibernation] documentation.
 ====
 
+.Volumes Created Before Operator 2.6
+[IMPORTANT]
+====
+This applies to clusters that use xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-servergroups[`couchbaseclusters.spec.serverGroups`] and set xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-platform[`couchbaseclusters.spec.platform`] to `aws`, `gce` or `azure`.
+
+From version 2.6, the Operator adds a platform-specific zone annotation to each persistent volume claim (PVC) it creates.
+Upgrading the Operator does not add this annotation to PVCs created by version 2.5 or earlier.
+Without it, a pod that the Operator recovers, or that restarts when the cluster wakes from hibernation, can stay `Pending` instead of starting in the zone of its volume.
+
+The annotation key depends on the platform:
+
+* `aws`: `topology.ebs.csi.aws.com/zone`
+* `gce`: `topology.gke.io/zone`
+* `azure`: `topology.disk.csi.azure.com/zone`
+
+Before you upgrade, add the annotation to each of the cluster's PVCs:
+
+. List the cluster's PVCs and the zone that each PVC records:
++
+[source,console]
+----
+$ kubectl get pvc -l couchbase_cluster=<cluster-name> \
+  -o custom-columns='NAME:.metadata.name,ZONE:.metadata.annotations.topology\.kubernetes\.io/zone'
+----
++
+Replace `<cluster-name>` with the name of the `CouchbaseCluster` resource.
+
+. For each PVC, add the annotation for your platform, with the zone from the previous step as its value:
++
+[source,console]
+----
+$ kubectl annotate pvc <pvc-name> <annotation-key>=<zone>
+----
++
+For example, on `aws`, for a PVC in zone `us-east-1a`:
++
+[source,console]
+----
+$ kubectl annotate pvc <pvc-name> topology.ebs.csi.aws.com/zone=us-east-1a
+----
++
+If `kubectl` reports that the PVC already has a value for the key, the PVC needs no change.
+====
+
 [#download-operator]
 == Step 1: Download the New Operator Package
 
@@ -71,7 +115,7 @@ To uninstall the current Operator version, instructions are provided for xref:in
 == Step 3: Update the CRDs
 
 In the Operator package you downloaded, you'll find the updated version of the CRDs: `crd.yaml`.
-Between releases of the Operator, the CRDs may undergo small changes that don't affect backward compatibility, and may add new fields or make changes to validation, therefore must be reinstalled.
+Between releases of the Operator, the CRDs may undergo small changes that don't affect backward compatibility, such as new fields or changes to validation, so you must update the existing CRDs in place.
 New CRDs may also be introduced that need installing.
 
 [IMPORTANT]

@@ -13,8 +13,16 @@ IMPORTANT: The `cao.couchbase.com/buckets.enableBucketMigrationRoutines` annotat
 To migrate a CouchbaseBucket resource that is managed by the operator the spec.storageBackend for a CouchbaseBucket resource can be modified to the new storage backend. This feature is only available in Couchbase Operator versions 2.6.1+. 
 
 Note that the Magma backend has additional requirements on the bucket:
+
 * Bucket memory quota being 1024MB or more
-* Bucket must use the "fullEviction" eviction policy.
+
+Use the `fullEviction` eviction policy for a Magma bucket.
+`spec.evictionPolicy` defaults to `valueOnly`, so set `evictionPolicy: fullEviction` in the bucket spec, as the following example does.
+If a Magma bucket uses `valueOnly`, the Dynamic Admission Controller accepts the bucket and returns this warning:
+
+....
+CouchbaseBucket spec.evictionPolicy is set to valueOnly for magma storage backend. This is discouraged for production deployments and fullEviction is recommended.
+....
 
 Example bucket spec
 [source,yaml]
@@ -67,8 +75,10 @@ If this annotation is removed from a cluster the buckets will then attempt to be
 
 === Migrating unmanaged buckets with targetUnmanagedBucketStorageBackend cluster annotation
 The Couchbase Operator can also migrate unmanaged buckets. However this will target all bucket in the cluster. It requires the cluster to have bucket management disabled. It also requires that the buckets meet the neccesary requirements to be migrated to magma:
+
 * Bucket memory quota must be 1024MB or more
-* Bucket must use the "fullEviction" eviction policy.
+
+Use the `fullEviction` eviction policy for buckets migrated to Magma.
 
 To be migrated to couchstore, no collection in the bucket can have history retention enabled.
 

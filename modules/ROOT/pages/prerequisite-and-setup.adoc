@@ -156,6 +156,38 @@ Auto resource allocation will require:
 
 You can read more about pod scheduling in the xref:best-practices.adoc#pod-scheduling[best practices] documentation.
 
+[#operator-dac-resources]
+=== Operator and Admission Controller Requirements
+
+The Operator and the xref:concept-operator.adoc#dynamic-admission-controller[Dynamic Admission Controller] each run as a single pod by default.
+Plan for the following CPU and memory for each pod, in addition to your Couchbase pods:
+
+[cols="2,1,1,1,1",options="header"]
+|===
+| Pod | CPU request | CPU limit | Memory request | Memory limit
+
+| Operator
+| 500m
+| 1
+| 200Mi
+| 400Mi
+
+| Dynamic Admission Controller
+| 500m
+| 1
+| 100Mi
+| 200Mi
+|===
+
+By default, `cao create operator` and `cao create admission` set no requests or limits.
+To apply these values, add `--with-resources`.
+To change them, set `--cpu-request`, `--cpu-limit`, `--memory-request`, and `--memory-limit`.
+For details, see xref:tools/cao.adoc#cao-create-operator-flags[`cao create operator`] and xref:tools/cao.adoc#cao-create-admission-flags[`cao create admission`].
+
+If you install with Helm, the chart sets no requests or limits by default.
+Set them in `couchbaseOperator.resources` and `admissionController.resources`.
+For details, see xref:helm-couchbase-config.adoc#table-helm-chart-values[Helm chart values].
+
 === Architecture requirements
 
 The Kubernetes Operator supports both ARM and AMD64 Kubernetes clusters.
