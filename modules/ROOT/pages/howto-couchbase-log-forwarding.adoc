@@ -222,7 +222,7 @@ Since a log forwarding configuration can contain sensitive information, it is st
 The Secret is used to https://kubernetes.io/docs/concepts/configuration/secret/#restrictions[populate the volume mounted into the sidecar^] so that the actual _configuration files_ get picked up by the log processor.
 
 When <<using-default-log-forwarding, using default log forwarding>>, the Kubernetes Operator automatically creates a Secret named `fluent-bit-config` that contains the default log forwarding configuration.
-This configuration, which can be viewed on https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/fluent-bit.conf[GitHub^], is used by the Couchbase-supplied https://hub.docker.com/r/couchbase/fluent-bit[log processor image^] in order to provide features like automatic _parsing_ of a number of supported logs, automatic _filtering_ for adding useful information to the logs (e.g. pod host names), as well as optional log _redaction_ (another type of filtering).
+This configuration, which can be viewed on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/fluent-bit.conf[GitHub^], is used by the Couchbase-supplied https://hub.docker.com/r/couchbase/fluent-bit[log processor image^] in order to provide features like automatic _parsing_ of a number of supported logs, automatic _filtering_ for adding useful information to the logs (e.g. pod host names), as well as optional log _redaction_ (another type of filtering).
 
 When <<using-custom-log-forwarding, using _custom_ log forwarding>>, the Kubernetes Operator does _not_ automatically create a log forwarding configuration Secret.
 Instead, the administrator is expected to create a custom Secret themselves, and specify that Secret in xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-logging-server-configurationname[`couchbaseclusters.spec.logging.server.configurationName`].
@@ -236,7 +236,7 @@ NOTE: Only custom configurations that leverage the built-in parsing, redaction, 
 [[create-custom-log-forwarding-config-secret]]
 === Creating a Secret That Contains a Custom Log Forwarding Configuration
 
-The following is an example of a custom log forwarding configuration Secret that is based on the https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/fluent-bit.conf[default configuration^], but which limits the number of Couchbase logs that are processed and forwarded to just the Couchbase xref:howto-manage-couchbase-logging.adoc#configuring-audit-logging[audit log]:
+The following is an example of a custom log forwarding configuration Secret that is based on the https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/fluent-bit.conf[default configuration^], but which limits the number of Couchbase logs that are processed and forwarded to just the Couchbase xref:howto-manage-couchbase-logging.adoc#configuring-audit-logging[audit log]:
 
 .Example: Custom Log Forwarding Configuration Secret
 [source#custom-log-forwarding-config-secret,yaml,subs="verbatim"]
@@ -251,10 +251,10 @@ stringData:
         flush        1
         daemon       Off
         log_level    Warning
-        parsers_file /fluent-bit/etc/parsers-couchbase.conf # <.>
+        parsers_file /fluent-bit/etc/couchbase/parsers-couchbase.conf # <.>
 
-    # @include /fluent-bit/etc/couchbase/in-*.conf # <.>
-    @include /fluent-bit/etc/couchbase/in-audit-log.conf # <.>
+    # @include /fluent-bit/etc/couchbase/input/in-tail-*.conf # <.>
+    @include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf # <.>
 
     [FILTER]
         Name modify
@@ -274,18 +274,18 @@ If you use a different name, then you will need to specify that name in xref:res
 The `fluent-bit.conf` file is specified with a field that starts with a space and a vertical bar (`|`), followed by the contents of the https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file[_main configuration_^].
 Note that Fluent Bit is very particular about its https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/format-schema[format and schema^] -- files must all follow the same indentation.
 
-<.> `/fluent-bit/etc/parsers-couchbase.conf`: This is the path to the built-in file that contains all of the default https://docs.fluentbit.io/manual/pipeline/filters/parser[_parser configurations_^] in the Couchbase-supplied log processor image (you can view this file on https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/parsers-couchbase.conf[GitHub^]).
+<.> `/fluent-bit/etc/couchbase/parsers-couchbase.conf`: This is the path to the built-in file that contains all of the default https://docs.fluentbit.io/manual/pipeline/filters/parser[_parser configurations_^] in the Couchbase-supplied log processor image (you can view this file on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/parsers-couchbase.conf[GitHub^]).
 +
 You should only have to modify this if you're using a custom log processor image that invokes a parser file from a different location.
 
-<.> `@include /fluent-bit/etc/couchbase/in-*.conf`: This is the default https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_input[_input configuration_^] that processes most Couchbase logs.
+<.> `@include /fluent-bit/etc/couchbase/input/in-tail-*.conf`: This is the default https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_input[_input configuration_^] that processes most Couchbase logs.
 Since the example is meant to only process the Couchbase audit log, this line is commented out.
 +
-Couchbase logs are supported by individual _input configurations_, with those that are https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^] in the default configuration being prefixed with `in-`.
-Therefore by including a wildcard `in-*.conf`, all default input configurations are invoked.
+Couchbase logs are supported by individual _input configurations_, with those that are https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^] in the default configuration being prefixed with `in-tail-`.
+Therefore by including a wildcard `in-tail-*.conf`, all default input configurations are invoked.
 +
 Some logs are not included by default.
-The individual input configurations for non-default logs are ones that are _not_ prefixed with `in-`.
+The individual input configurations for non-default logs are ones that are _not_ prefixed with `in-tail-`.
 The reason that a particular log is left out of the default input configuration is often because the log has negligible value compared to the load that it puts on the log processor.
 +
 .About Input Configurations
@@ -299,8 +299,8 @@ The reason input configurations usually support more than one log is because cer
 Across all available input configurations, each Couchbase logging event can be captured.
 ====
 
-<.> `@include /fluent-bit/etc/couchbase/in-audit-log.conf`: This is the path to the built-in file that contains the input configuration that processes just the Couchbase audit log (you can view this file on https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-audit-log.conf[GitHub^]).
-Since this line is https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^], and `@include /fluent-bit/etc/couchbase/in-\*.conf` is commented out, only the Couchbase audit log will be processed.
+<.> `@include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf`: This is the path to the built-in file that contains the input configuration that processes just the Couchbase audit log (you can view this file on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-audit-log.conf[GitHub^]).
+Since this line is https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^], and `@include /fluent-bit/etc/couchbase/input/in-tail-\*.conf` is commented out, only the Couchbase audit log will be processed.
 
 <.> A log forwarding configuration includes one or more https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_output[_output configurations_^].
 The default output configuration forwards the processed logs to the https://docs.fluentbit.io/manual/pipeline/outputs/standard-output[standard output^] of the `logging` container.
@@ -354,14 +354,14 @@ stringData:
         flush        1
         daemon       Off
         log_level    Warning
-        parsers_file /fluent-bit/etc/parsers-couchbase.conf
+        parsers_file /fluent-bit/etc/couchbase/parsers-couchbase.conf
 
-    @include /fluent-bit/etc/couchbase/in-audit-log.conf
+    @include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf
 
     [FILTER]
         Name    lua
         Match   couchbase.log.audit # <.>
-        script  /fluent-bit/etc/redaction/redaction.lua # <.>
+        script  /fluent-bit/etc/redaction.lua # <.>
         call    cb_sub_message # <.>
 
     [FILTER]
@@ -381,7 +381,7 @@ stringData:
 In this example, only events from the audit log will be processed.
 To have all logs processed for redaction, you can specify the wildcard `couchbase.log.*`.
 
-<.> `redaction.lua`: This is the path to the Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/redaction/redaction.lua[LUA script file^] in the default Couchbase-supplied log processor image.
+<.> `redaction.lua`: This is the path to the Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/lua/redaction.lua[LUA script file^] in the default Couchbase-supplied log processor image.
 You should only have to modify this if you're using a custom log processor image that invokes a LUA script from a different location.
 
 <.> `cb_sub_message`: This is the function that is called within the Couchbase-supplied LUA script file.
@@ -423,9 +423,9 @@ stringData:
         flush        1
         daemon       Off
         log_level    Warning
-        parsers_file /fluent-bit/etc/parsers-couchbase.conf
+        parsers_file /fluent-bit/etc/couchbase/parsers-couchbase.conf
 
-    @include /fluent-bit/etc/couchbase/in-*.conf # <.>
+    @include /fluent-bit/etc/couchbase/input/in-tail-*.conf # <.>
 
     [FILTER]
         Name modify
@@ -441,7 +441,7 @@ stringData:
     [FILTER] # <.>
         Name    lua
         Match   couchbase.log.*.redact
-        script  /fluent-bit/etc/redaction/redaction.lua
+        script  /fluent-bit/etc/redaction.lua
         call    cb_sub_message
 
     [OUTPUT] # <.>
@@ -460,7 +460,7 @@ stringData:
   redaction.salt: salty
 ----
 
-<.> `@include /fluent-bit/etc/couchbase/in-*.conf`: specifies the default input configuration that processes most Couchbase logs.
+<.> `@include /fluent-bit/etc/couchbase/input/in-tail-*.conf`: specifies the default input configuration that processes most Couchbase logs.
 
 <.> A https://docs.fluentbit.io/manual/pipeline/filters/rewrite-tag[rewrite_tag^] filter is defined in order to duplicate the Couchbase audit log events.
 +
