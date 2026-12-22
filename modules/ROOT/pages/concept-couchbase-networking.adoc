@@ -150,6 +150,9 @@ NOTE: When not using the embedded `libcouchbase` and choosing to build with an e
 | Java SDK
 | 2.7.7+
 
+| Kotlin SDK
+| 1.0.0+
+
 | .NET SDK
 | 2.7.9+
 
