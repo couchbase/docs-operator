@@ -300,7 +300,7 @@ Across all available input configurations, each Couchbase logging event can be c
 ====
 
 <.> `@include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf`: This is the path to the built-in file that contains the input configuration that processes just the Couchbase audit log (you can view this file on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-audit-log.conf[GitHub^]).
-Since this line is https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^], and `@include /fluent-bit/etc/couchbase/input/in-tail-\*.conf` is commented out, only the Couchbase audit log will be processed.
+Since this line is https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_included_^], and `@include /fluent-bit/etc/couchbase/input/in-tail-*.conf` is commented out, only the Couchbase audit log will be processed.
 
 <.> A log forwarding configuration includes one or more https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_output[_output configurations_^].
 The default output configuration forwards the processed logs to the https://docs.fluentbit.io/manual/pipeline/outputs/standard-output[standard output^] of the `logging` container.
