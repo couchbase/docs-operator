@@ -257,7 +257,7 @@
 | syncGateway.exposeServiceType | string | `"ClusterIP"` | Type of service to use for exposing Sync Gateway Set as empty string to prevent service creation 
 | syncGateway.image | object | `{"repository":"couchbase/sync-gateway","tag":"2.8.0-enterprise"}` | Image of the sync gateway container 
 | syncGateway.imagePullPolicy | string | `"IfNotPresent"` |  
-| syncGateway.kind | string | `"Deployment"` | Kind of resource to use when installing sync gateway resource. suppports (Deployment | Statefulset) 
+| syncGateway.kind | string | `"Deployment"` | Kind of resource to use when installing sync gateway resource. supports (Deployment \| StatefulSet) 
 | syncGateway.labels | object | `{}` | Labels to apply to the deployment resource 
 | syncGateway.monitoring.prometheus.enabled | bool | `false` | Defines whether Prometheus metric collection is enabled 
 | syncGateway.monitoring.prometheus.image | object | `{"repository":"couchbasesamples/sync-gateway-prometheus-exporter","tag":"latest"}` | Image used by the Sync Gateway to perform metric collection (injected as a "sidecar" in each Sync Gateway Pod) 
