@@ -613,7 +613,7 @@ spec:
   incremental:
     schedule: "0 3 * * 1-6"
   size: 20Gi # <.>
-  autoscaling:
+  autoScaling:
     thresholdPercent: 20 # <.>
     incrementPercent: 20 # <.>
     limit: 100Gi # <.>
@@ -914,11 +914,18 @@ Please note that operations involving remote cloud stores take more time to comp
 
 [IMPORTANT]
 ====
-Backing up to cloud store still requires a local PVC with enough space for xref:server:backup-restore:cbbackupmgr-cloud.adoc#the-staging-directory[a `staging` folder],
-where files will be stored locally first before being uploaded to the remote cloud store.
-Please note that cleanup schedules will also apply to the local PVC as well as the remote cloud store.
+Backing up to a cloud store still needs a local PVC, sized by xref:resource/couchbasebackup.adoc#couchbasebackups-spec-size[`couchbasebackups.spec.size`], for cbbackupmgr's xref:server:backup-restore:cbbackupmgr-cloud.adoc#STAGING_DIRECTORY[`staging` directory].
+Document values stream directly to the cloud store and are never written to the PVC.
+The `staging` directory holds the document keys and the metadata for each backup in the repository, so its size depends on the number of documents and the size of their keys, not on the size of the data.
+To estimate the size the PVC needs, see xref:server:backup-restore:cbbackupmgr-cloud.adoc#DISK_REQUIREMENTS[Disk Requirements].
 
-The `staging` folder does not need to be created manually by the user.
+Cleanup schedules apply to the `staging` directory on the local PVC as well as to the remote cloud store.
+The `staging` directory does not need to be created manually.
+
+<<automated-backup-volume-resizing,Automated Backup Volume Resizing>> also applies to this PVC.
+When a backup completes, the Kubernetes Operator checks the space used on the PVC, and expands the PVC before the next backup if free space is less than the threshold.
+Set `couchbasebackups.spec.size` from that estimate, so that a single backup has room for its `staging` data.
+Ephemeral staging volumes, enabled with xref:resource/couchbasebackup.adoc#couchbasebackups-spec-ephemeralvolume[`couchbasebackups.spec.ephemeralVolume`], are not resized.
 ====
 
 === Backup and Restore to Compatible Cloud Object Stores
