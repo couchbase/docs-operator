@@ -129,6 +129,40 @@ Keeping your data safe is of paramount importance. This section contains some be
 
 When you deploy a cluster, you do so in a https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/[namespace^]. The Operator needs to be given a fairly broad set of permissions in order to dynamically create pods, services, etc. It is recommended that the Operator, and the clusters that it manages, be segregated in their own name space. This limits the set of resources that the Operator can affect, and that xref:tools/cao.adoc#cao-collect-logs[support tools] can collect data about, which aids in security compliance situations where confidential information may be leaked via the Kubernetes API operations.
 
+The following table shows the supported ways to lay out 3 Couchbase clusters on a single Kubernetes cluster.
+
+[cols="2,3,3"]
+|===
+| Layout | Benefits | Considerations
+
+| *3 namespace-scoped Operators, 3 namespaces, 1 cluster in each* (recommended)
+| The Operator's permissions, and the data that support tools collect, stay within a single namespace.
+You upgrade the Operator a namespace at a time, so an upgrade affects only the clusters in that namespace.
+| You run and upgrade an Operator in each namespace.
+
+| *1 namespace-scoped Operator, 1 namespace, 3 clusters*
+| You run and upgrade a single Operator, with permissions confined to its namespace.
+| Give each cluster's buckets, users and backups resource labels, and give each cluster a matching label selector.
+See xref:concept-label-selection.adoc[].
+
+Give each cluster its own log forwarding Secret.
+See xref:howto-couchbase-log-forwarding.adoc[].
+
+An upgrade of the Operator affects all 3 clusters.
+
+| *1 cluster-scoped Operator, 3 namespaces, 1 cluster in each*
+| You run and upgrade a single Operator, and each cluster keeps its own namespace.
+| Deploy the Operator with `cao create operator --scope cluster`, or set the Helm value `couchbaseOperator.scope` to `ClusterRole`.
+
+The Operator gets a `ClusterRole` and a `ClusterRoleBinding`, and watches every namespace in the Kubernetes cluster.
+
+An upgrade of the Operator affects all 3 clusters.
+|===
+
+Run no more than 1 Operator in each namespace.
+Deploy the Dynamic Admission Controller once for each Kubernetes cluster, whichever layout you choose.
+For more about the Operator's deployment scopes, see xref:concept-operator.adoc[].
+
 
 == Production Deployments
 
