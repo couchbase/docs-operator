@@ -1,0 +1,235 @@
+= Deploy Couchbase on Azure Kubernetes Service
+:page-aliases: install-aks
+:description: Create an Azure Kubernetes Service cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$constants.adoc[]
+
+[abstract]
+Create an Azure Kubernetes Service cluster, install the Couchbase Kubernetes Operator with the Couchbase Helm Chart, and open the web console of a running Couchbase cluster.
+
+include::partial$tutorial.adoc[]
+
+At the end of this tutorial you have an Azure Kubernetes Service (AKS) cluster running the Couchbase Kubernetes Operator, the Operator's dynamic admission controller (DAC), and a 3-node Couchbase cluster on Azure managed disks.
+
+The steps use the Azure CLI and the `eastus2` region.
+To use another region, replace `eastus2` in every command.
+You can also create the AKS cluster in the https://portal.azure.com/[Azure portal^].
+
+[#prerequisites]
+== Prerequisites
+
+* An Azure subscription, and an account that can create resource groups and AKS clusters in it.
+* The https://learn.microsoft.com/en-us/cli/azure/install-azure-cli[Azure CLI^] (`az`).
+* https://kubernetes.io/docs/tasks/tools/[`kubectl`^].
+To install it with the Azure CLI, run `az aks install-cli`.
+* https://helm.sh/docs/intro/install/[Helm^] 3.1 or later.
+See xref:helm-setup-guide.adoc[].
+* A Couchbase Server Enterprise Edition license.
+The Couchbase Helm Chart deploys Couchbase Server Enterprise Edition.
+
+[#set-up-az]
+== Set Up the Azure CLI
+
+. Log in to Azure:
++
+[source,console]
+----
+$ az login
+----
+
+. Set the subscription that AKS creates resources in:
++
+[source,console]
+----
+$ az account set --subscription <SUBSCRIPTION_ID>
+----
++
+To list your subscriptions and their IDs, run `az account list --output table`.
+
+. Create a resource group for the cluster:
++
+[source,console]
+----
+$ az group create --name cb-aks-rg --location eastus2
+----
++
+AKS puts the cluster's nodes and disks in a second resource group that it manages, and deletes that group when you delete the cluster.
+
+[#create-aks-cluster]
+== Create an AKS Cluster
+
+Create an AKS cluster with 3 nodes.
+
+. List the Kubernetes versions that AKS offers in the region:
++
+[source,console]
+----
+$ az aks get-versions --location eastus2 --output table
+----
+
+. Choose a version whose minor version is in the Open Source Kubernetes range in the xref:prerequisite-and-setup.adoc#table-operator-compatibility[Kubernetes compatibility table].
+
+. Create the cluster:
++
+[source,console]
+----
+$ az aks create \
+  --resource-group cb-aks-rg \
+  --name cb-aks \
+  --location eastus2 \
+  --kubernetes-version <AKS_VERSION> \
+  --node-count 3 \
+  --node-vm-size Standard_D4s_v4 \
+  --no-ssh-key
+----
++
+The command returns when the cluster is running.
+
+Before you change the VM size or add server classes, see xref:prerequisite-cloud.adoc#ask-best-practices[Best Practices] and xref:prerequisite-cloud.adoc#aks-known-issues[Known Issues] for Microsoft Azure.
+
+[#connect-kubectl]
+== Connect `kubectl`
+
+. Add the cluster's credentials to your Kubernetes configuration:
++
+[source,console]
+----
+$ az aks get-credentials --resource-group cb-aks-rg --name cb-aks
+----
++
+The command makes the cluster the current context for `kubectl`.
+
+. Check that `kubectl` reaches the cluster:
++
+[source,console]
+----
+$ kubectl get nodes
+----
++
+The list shows 3 nodes with the status `Ready`.
+
+[#check-storage-class]
+== Check the Storage Class
+
+The Couchbase cluster in this tutorial uses the `default` storage class, which AKS creates in every cluster.
+Check that the storage class exists:
+
+[source,console]
+----
+$ kubectl get storageclass default
+----
+
+[#install-helm]
+== Install the Operator and a Couchbase Cluster
+
+The Couchbase Helm Chart installs the Operator, the DAC, and a Couchbase cluster in a single release.
+
+. Add the chart repository and update the index:
++
+[source,console]
+----
+$ helm repo add couchbase https://couchbase-partners.github.io/helm-charts/
+$ helm repo update
+----
+
+. Create a file named `aks-values.yaml` that names the cluster and gives each Couchbase pod a persistent volume from the `default` storage class:
++
+[source,yaml]
+----
+cluster:
+  name: cb-aks
+  servers:
+    default:
+      volumeMounts:
+        default: couchbase
+        data: couchbase
+  volumeClaimTemplates:
+    - metadata:
+        name: couchbase
+      spec:
+        storageClassName: default
+        resources:
+          requests:
+            storage: 10Gi
+----
++
+The chart's default server class runs 3 Couchbase pods with every service.
+xref:helm-couchbase-config.adoc[] lists every value you can set.
+
+. Install the chart in a new `couchbase` namespace:
++
+[source,console,subs="attributes,verbatim"]
+----
+$ helm install cb-aks \
+  --namespace couchbase \
+  --create-namespace \
+  -f aks-values.yaml \
+  {helm-repo}
+----
++
+The output includes the `kubectl port-forward` command, the username, and the password for the Couchbase web console.
+`helm install` installs the newest version of the chart.
+To install a specific version, see xref:helm-setup-guide.adoc[].
+
+[#check-cluster]
+== Check the Cluster and Open the Web Console
+
+. Wait until the Operator reports the Couchbase cluster as available:
++
+[source,console]
+----
+$ kubectl wait couchbasecluster/cb-aks \
+  --namespace couchbase \
+  --for condition=Available \
+  --timeout 15m
+----
+
+. List the Couchbase pods:
++
+[source,console]
+----
+$ kubectl get pods --namespace couchbase -l couchbase_cluster=cb-aks
+----
++
+The list shows the pods `cb-aks-0000`, `cb-aks-0001`, and `cb-aks-0002` with the status `Running`.
+
+. Get the password of the `Administrator` user:
++
+[source,console]
+----
+$ kubectl get secret auth-cb-aks-cb-aks --namespace couchbase \
+  -o jsonpath='{.data.password}' | base64 --decode; echo
+----
+
+. Forward the web console port of the first pod to your computer:
++
+[source,console]
+----
+$ kubectl port-forward --namespace couchbase cb-aks-0000 8091:8091
+----
+
+. Open http://localhost:8091 in a browser and log in as `Administrator` with the password.
+
+xref:howto-ui.adoc[] describes other ways to reach the web console.
+
+[#delete-resources]
+== Delete the Resources
+
+. Delete the resource group:
++
+[source,console]
+----
+$ az group delete --name cb-aks-rg
+----
++
+The command asks you to confirm, and returns when the resources are deleted.
+Deleting the resource group deletes the AKS cluster and the resource group that AKS manages, with the nodes and the managed disks of the Couchbase cluster.
+
+[#next-steps]
+== Next Steps
+
+* xref:howto-tls.adoc[Configure TLS] for the Couchbase cluster.
+* xref:howto-backup.adoc[Back up] the Couchbase cluster.
+* xref:howto-xdcr.adoc[Replicate data with XDCR] to a second Couchbase cluster.
+To replicate between AKS clusters, set up the network in the xref:prerequisite-cloud.adoc#microsoft-azure[Microsoft Azure] section of xref:prerequisite-cloud.adoc[] first.
+* xref:helm-managing-guide.adoc[Manage the Helm release], including upgrades.

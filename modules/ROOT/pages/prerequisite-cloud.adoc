@@ -8,7 +8,10 @@ Kubernetes is supposed to be portable so a workload can be moved seamlessly from
 There is, however, scope in Kubernetes that allows for implementations to differ in ways that are not generic.
 This page details any tasks that need to be performed before deploying the Operator on public cloud infrastructure.
 
+[#amazon-eks]
 == Amazon EKS
+
+For a complete walkthrough, from creating an EKS cluster to a running Couchbase cluster, see xref:tutorial-eks.adoc[].
 
 === Authentication
 
@@ -163,7 +166,10 @@ You must configure firewall rules to allow the GKE control plane to connect to p
 
 For further details see the https://github.com/kubernetes/kubernetes/issues/79739[related issue^] and https://cloud.google.com/kubernetes-engine/docs/how-to/private-clusters#add_firewall_rules[how to add a firewall rule^].
 
+[#microsoft-azure]
 == Microsoft Azure
+
+For a complete walkthrough, from creating an AKS cluster to a running Couchbase cluster, see xref:tutorial-aks.adoc[].
 
 === Authentication
 
