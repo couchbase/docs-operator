@@ -97,7 +97,7 @@ To uninstall the current Operator version, instructions are provided for xref:in
 == Step 3: Update the CRDs
 
 In the Operator package you downloaded, you'll find the updated version of the CRDs: `crd.yaml`.
-Between releases of the Operator, the CRDs may undergo small changes that don't affect backward compatibility, and may add new fields or make changes to validation, therefore must be reinstalled.
+Between releases of the Operator, the CRDs may undergo small changes that don't affect backward compatibility, such as new fields or changes to validation, so you must update the existing CRDs in place.
 New CRDs may also be introduced that need installing.
 
 [IMPORTANT]
