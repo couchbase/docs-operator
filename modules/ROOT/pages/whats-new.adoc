@@ -23,7 +23,7 @@ See xref:tools/cao.adoc#cao-collect-logs[Cao Collect Logs] for further details.
 
 Couchbase Clusters can now be configured to perform a Delta-Recovery upgrades.  This upgrade is considerably faster than the current SwapRebalance method.
 
-See xref:resources/couchbasecluster.adoc#couchbaseclusters-spec-upgradeProcess[Upgrade Process] for further details
+See xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-upgradeprocess[Upgrade Process] for further details
 
 == Quality of Life Improvements
 
