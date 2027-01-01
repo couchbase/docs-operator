@@ -39,7 +39,7 @@ The upgrade example explanation is as follows:
 
 <.> `upgradeProcess` supports `SwapRebalance` or `InPlaceUpgrade`, and defaults to `SwapRebalance` when you don't specify a value.
 The selected `upgradeStrategy` determines how `SwapRebalance` creates pods running the upgraded version.
-To use `InPlaceUpgrade`, set the strategy to `rollingUpgrade`.
+To use `InPlaceUpgrade`, set the strategy to `RollingUpgrade`.
 
 ** During a `SwapRebalance`, the Operator selects one or more candidate pods and creates new pods for each candidate.
 The Operator rebalances data from the existing pods to the new pods and then deletes the candidate pods.
@@ -49,9 +49,9 @@ The Operator detaches the volumes from those pods, replaces them with pods runni
 This process completes faster than a `SwapRebalance`, and the Operator retains the pod names and network settings for the updated pods.
 
 <.> `upgradeStrategy` determines how `SwapRebalance` creates new pods by using either `RollingUpgrade` or `ImmediateUpgrade`.
-To use `InPlaceUpgrade`, set the strategy to `rollingUpgrade`.
+To use `InPlaceUpgrade`, set the strategy to `RollingUpgrade`.
 
-** `rollingUpgrade` upgrades a predetermined number of pods at a time, which limits risk and simplifies rollback.
+** `RollingUpgrade` upgrades a predetermined number of pods at a time, which limits risk and simplifies rollback.
 Because this strategy uses the least network and compute resources, it minimizes impact on client operations.
 
 ** `ImmediateUpgrade` increases risk and resource utilization during the upgrade but completes the operation faster.
