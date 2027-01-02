@@ -14,6 +14,8 @@ unless accessed via xref:concept-cloud-native-gateway.adoc[Cloud Native Gateway]
 The following options depict the possible networking topologies for connecting clients to a Couchbase cluster.
 Clients includes all Couchbase Client SDKs, Couchbase Mobile and Couchbase XDCR connections unless otherwise stated.
 
+For more information about connection strings and the `network` parameter, see xref:server:guides:connection-strings.adoc[Connection Strings and Network Addresses].
+
 [[intra-kubernetes-networking]]
 == Intra-Kubernetes Networking
 
