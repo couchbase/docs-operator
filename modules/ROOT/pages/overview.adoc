@@ -88,9 +88,9 @@ You use the same Couchbase resources on every platform, on premises and in the c
 
 * Open source Kubernetes
 * Red Hat OpenShift
-* Amazon EKS
-* Google GKE
-* Microsoft AKS
+* xref:tutorial-eks.adoc[Amazon EKS]
+* xref:tutorial-gke.adoc[Google GKE]
+* xref:tutorial-aks.adoc[Microsoft AKS]
 * K3s
 
 For supported versions and resource requirements, see xref:prerequisite-and-setup.adoc[].

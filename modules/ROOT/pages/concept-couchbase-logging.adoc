@@ -1,15 +1,22 @@
 = Couchbase Server Logging
-:parsers-couchbase-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/parsers-couchbase.conf
-:ignore-raw-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/ignore-raw-log.conf
-:in-audit-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-audit-log.conf
-:in-erlang-multiline-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-erlang-multiline-log.conf
-:in-eventing-fts-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-eventing-fts-log.conf
-:in-http-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-http-log.conf
-:in-indexer-projector-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-indexer-projector-log.conf
-:in-java-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-java-log.conf
-:in-memcached-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-memcached-log.conf
-:in-rebalance-report-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-rebalance-report.conf
-:in-xdcr-log-conf: https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-xdcr-log.conf
+:parsers-couchbase-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/parsers-couchbase.conf
+:in-tail-analytics-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-analytics-log.conf
+:in-tail-audit-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-audit-log.conf
+:in-tail-babysitter-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-babysitter-log.conf
+:in-tail-couchdb-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-couchdb-log.conf
+:in-tail-debug-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-debug-log.conf
+:in-tail-eventing-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-eventing-log.conf
+:in-tail-fts-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-fts-log.conf
+:in-tail-http-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-http-log.conf
+:in-tail-indexer-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-indexer-log.conf
+:in-tail-json-rpc-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-json_rpc-log.conf
+:in-tail-memcached-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-memcached-log.conf
+:in-tail-metakv-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-metakv-log.conf
+:in-tail-ns-couchdb-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-ns_couchdb-log.conf
+:in-tail-projector-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-projector-log.conf
+:in-tail-reports-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-reports-log.conf
+:in-tail-rebalance-report-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-rebalance-report.conf
+:in-tail-xdcr-log-conf: https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-xdcr-log.conf
 
 [abstract]
 Couchbase Server generates logs that can be used for auditing and troubleshooting purposes.
@@ -126,13 +133,13 @@ Each parser currently defaults to parsing one or more specific logs.
 | Log File | Default Parser
 
 | `audit.log`
-a| {in-audit-log-conf}[`_couchbase_json_log_nanoseconds_`^]
+a| {in-tail-audit-log-conf}[`_couchbase_json_log_nanoseconds_`^]
 
 | `babysitter.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-babysitter-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `couchdb.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-couchdb-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `crash-log.bin`
 | None
@@ -140,49 +147,49 @@ a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
 | `debug.log`
 
 (Includes subsets `error.log` and `info.log`)
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-debug-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `eventing.log`
-a| {in-eventing-fts-log-conf}[`_couchbase_simple_log_mixed_`^]
+a| {in-tail-eventing-log-conf}[`_couchbase_simple_log_mixed_`^]
 
 | `fts.log`
-a| {in-eventing-fts-log-conf}[`_couchbase_simple_log_mixed_`^]
+a| {in-tail-fts-log-conf}[`_couchbase_simple_log_mixed_`^]
 
 | `goxdcr.log`
-a| {in-xdcr-log-conf}[`_couchbase_simple_log_utc_`^]
+a| {in-tail-xdcr-log-conf}[`_couchbase_simple_log_utc_`^]
 
 | `http_access.log`
-a| {in-http-log-conf}[`_couchbase_http_`^]
+a| {in-tail-http-log-conf}[`_couchbase_http_`^]
 
 | `http_access_internal.log`
-a| {in-http-log-conf}[`_couchbase_http_`^]
+a| {in-tail-http-log-conf}[`_couchbase_http_`^]
 
 | `indexer.log`
-a| {in-indexer-projector-log-conf}[`_couchbase_simple_log_`^]
+a| {in-tail-indexer-log-conf}[`_couchbase_simple_log_`^]
 
 | `json_rpc.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-json-rpc-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `mapreduce_errors.log`
 | None
 
 | `memcached.log`
-a| {in-memcached-log-conf}[`_couchbase_simple_log_space_separated_`^]
+a| {in-tail-memcached-log-conf}[`_couchbase_simple_log_space_separated_`^]
 
 | `metakv.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-metakv-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `ns_couchdb.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-ns-couchdb-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `projector.log`
-a| {in-indexer-projector-log-conf}[`_couchbase_simple_log_`^]
+a| {in-tail-projector-log-conf}[`_couchbase_simple_log_`^]
 
 | `rebalance.log`
-a| {in-rebalance-report-conf}[`_couchbase_rebalance_report_`^]
+a| {in-tail-rebalance-report-conf}[`_couchbase_rebalance_report_`^]
 
 | `reports.log`
-a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
+a| {in-tail-reports-log-conf}[`_couchbase_erlang_multiline_`^]
 
 | `ssl_proxy.log`
 | None
@@ -217,7 +224,7 @@ a| {in-erlang-multiline-log-conf}[`_couchbase_erlang_multiline_`^]
 | `analytics_debug.log`
 
 (Includes subsets `analytics_info.log`, `analytics_warn.log`, and `analytics_error.log`)
-a| {in-java-log-conf}[`_couchbase_java_multiline_`^]
+a| {in-tail-analytics-log-conf}[`_couchbase_java_multiline_`^]
 
 | `analytics_shutdown.log`
 | None
@@ -239,7 +246,7 @@ However, for convenience, these logs are listed in <<table-log-support-for-forwa
 When Couchbase Server writes an event to a log file, it encases certain xref:server:manage:manage-logging/manage-logging.adoc#understanding_redaction[sensitive information] in special tags.
 The Couchbase-supplied https://hub.docker.com/r/couchbase/fluent-bit[log processor image^] provides optional support for redacting this tagged information from Couchbase log events before they are forwarded to standard console output or other locations.
 
-Log redaction is currently facilitated by a https://docs.fluentbit.io/manual/pipeline/filters/lua[LUA filter^] that leverages a Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/redaction/redaction.lua[LUA script^] and a third-party https://github.com/mpeterv/sha1[SHA-1 hashing library^], both of which are included in the default log processor image.
+Log redaction is currently facilitated by a https://docs.fluentbit.io/manual/pipeline/filters/lua[LUA filter^] that leverages a Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/lua/redaction.lua[LUA script^] and a third-party https://github.com/mpeterv/sha1[SHA-1 hashing library^], both of which are included in the default log processor image.
 The LUA filter hashes and replaces the contents of the `<ud>...</ud>` tags in each log event.
 When log redaction is configured for a Couchbase deployment, a worker thread on each Kubernetes node is dedicated to handling the LUA parsing.
 

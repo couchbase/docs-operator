@@ -21,6 +21,26 @@ This would give rise to performance inconsistency.
 
 In a Kubernetes cluster dedicated to a single Couchbase cluster deployment, enabling anti-affinity would be sufficient to provide stable performance.
 
+[#changing-anti-affinity]
+=== Changing Anti-Affinity on an Existing Cluster
+
+Enabling or disabling `spec.antiAffinity` on a running cluster changes the scheduling constraints of every Couchbase Server pod.
+The Couchbase Kubernetes Operator then replaces every Couchbase Server pod in the cluster, using the same process as an xref:concept-upgrade.adoc#upgrading-pods[upgrade].
+
+By default, the Operator uses a swap rebalance.
+It creates replacement pods, rebalances them into the cluster, and then removes the old pods.
+The fields in xref:concept-upgrade.adoc#spec-upgrade-example[`spec.upgrade`] control how many pods the Operator replaces at the same time, the order it replaces them in, and the process it uses.
+The Operator raises an `UpgradeStarted` event when the replacement begins and an `UpgradeFinished` event when the Operator finishes replacing every pod.
+For details, see xref:reference-couchbasecluster-events.adoc#cluster-upgrade-lifecycle[Cluster Upgrade Lifecycle].
+
+When you enable anti-affinity, each replacement pod needs a Kubernetes node that runs no other pod from the same Couchbase cluster.
+Before you enable anti-affinity, make sure the Kubernetes cluster has a node for each Couchbase Server pod, plus a free node for each pod that the Operator replaces at the same time.
+Without a free node, Kubernetes leaves the replacement pod unscheduled, and the Operator raises a `MemberCreationFailed` event and retries.
+For more information, see xref:concept-sizing.adoc#kubernetes-sizing[Kubernetes Sizing].
+
+TIP: Replacing every pod moves data between Couchbase Server nodes.
+Change `spec.antiAffinity` during a maintenance window.
+
 == Cluster Isolation
 
 Anti-affinity does not prevent distinct Couchbase clusters from being scheduled on the same Kubernetes nodes.

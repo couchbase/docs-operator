@@ -1,7 +1,7 @@
 = Configure a Non-Root Install
 
 [abstract]
-Prevent Couchbase Server containers from running as root.
+Prevent Couchbase Server containers from running as root, and keep the writable root filesystem that Couchbase Server needs.
 
 When using Kubernetes all pods are run as root by default.
 This is a security concern for many enterprises, so they enforce pods be run as a non-root user.
@@ -32,3 +32,29 @@ spec:
     As the container doesn't run as a non-root account the validation will fail.
 <2> `spec.securityContext.runAsUser` is required, and will execute all processes as this user.
     The value must be `1000` as this maps to the `couchbase` user within the container image.
+
+== Root Filesystem
+
+Couchbase Server writes to its container's root filesystem while it runs, so the Couchbase Server container needs a writable root filesystem.
+Leave xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-security-securitycontext-readonlyrootfilesystem[`spec.security.securityContext.readOnlyRootFilesystem`] unset, or set it to `false`.
+This field is in the container security context, `spec.security.securityContext`, which is separate from the pod security context, `spec.securityContext`, in the previous section:
+
+[source,yaml]
+----
+apiVersion: couchbase.com/v2
+kind: CouchbaseCluster
+spec:
+  security:
+    securityContext:
+      readOnlyRootFilesystem: false
+----
+
+The Couchbase Kubernetes Operator applies `spec.security.securityContext` to every container it creates for the Couchbase cluster:
+
+* The Couchbase Server container
+* The logging and audit sidecars
+* The Cloud Native Gateway container
+* The backup and restore job containers
+
+If an admission policy in your Kubernetes cluster requires a read-only root filesystem, such as a Kyverno or Gatekeeper rule, add an exception to the policy for the pods the Operator creates for the Couchbase cluster.
+These pods are in the Couchbase cluster's namespace and carry the labels `app: couchbase` and `couchbase_cluster: <cluster-name>`, where `<cluster-name>` is the name of the `CouchbaseCluster` resource.

@@ -74,7 +74,7 @@
 | cluster.backup.tolerations.value | string | `nil` | Value is the taint value the toleration matches to. If the operator is Exists, the value should be empty, otherwise just a regular string. 
 | cluster.backup.useIAMRole | bool | `false` | UseIAMRole enables backup to fetch EC2 instance metadata. This allows the AWS SDK to use the EC2's IAM Role for S3 access. UseIAMRole will ignore credentials in s3Secret. 
 | cluster.buckets | object | `{"managed":true,"selector":{"matchExpressions":{"key":null,"operator":null,"values":null},"matchLabels":null},"synchronize":false}` | Buckets defines whether the Operator should manage buckets, and how to lookup bucket resources. 
-| cluster.buckets.managed | bool | `true` | Managed defines whether buckets are managed by the Operator (true), or user managed (false). When Operator managed, all buckets must be defined with either CouchbaseBucket, CouchbaseEphemeralBucket or CouchbaseMemcachedBucket resources.  Manual addition of buckets will be reverted by the Operator.  When user managed, the Operator will not interrogate buckets at all.  This field defaults to false. 
+| cluster.buckets.managed | bool | `true` | Managed defines whether buckets are managed by the Operator (true), or user managed (false). When Operator managed, all buckets must be defined with either CouchbaseBucket, CouchbaseEphemeralBucket or CouchbaseMemcachedBucket resources.  Manual addition of buckets will be reverted by the Operator.  When user managed, the Operator will not interrogate buckets at all.  The chart sets this field to `true`. In a `CouchbaseCluster` resource that omits the field, it defaults to `false`. 
 | cluster.buckets.selector | object | `{"matchExpressions":{"key":null,"operator":null,"values":null},"matchLabels":null}` | Selector is a label selector used to list buckets in the namespace that are managed by the Operator. 
 | cluster.buckets.selector.matchExpressions | object | `{"key":null,"operator":null,"values":null}` | matchExpressions is a list of label selector requirements. The requirements are ANDed. 
 | cluster.buckets.selector.matchLabels | string | `nil` | matchLabels is a map of {key,value} pairs. A single {key,value} in the matchLabels map is equivalent to an element of matchExpressions, whose key field is "key", the operator is "In", and the values array contains only "value". The requirements are ANDed. 
@@ -257,7 +257,7 @@
 | syncGateway.exposeServiceType | string | `"ClusterIP"` | Type of service to use for exposing Sync Gateway Set as empty string to prevent service creation 
 | syncGateway.image | object | `{"repository":"couchbase/sync-gateway","tag":"2.8.0-enterprise"}` | Image of the sync gateway container 
 | syncGateway.imagePullPolicy | string | `"IfNotPresent"` |  
-| syncGateway.kind | string | `"Deployment"` | Kind of resource to use when installing sync gateway resource. suppports (Deployment | Statefulset) 
+| syncGateway.kind | string | `"Deployment"` | Kind of resource to use when installing sync gateway resource. supports (Deployment \| StatefulSet) 
 | syncGateway.labels | object | `{}` | Labels to apply to the deployment resource 
 | syncGateway.monitoring.prometheus.enabled | bool | `false` | Defines whether Prometheus metric collection is enabled 
 | syncGateway.monitoring.prometheus.image | object | `{"repository":"couchbasesamples/sync-gateway-prometheus-exporter","tag":"latest"}` | Image used by the Sync Gateway to perform metric collection (injected as a "sidecar" in each Sync Gateway Pod) 

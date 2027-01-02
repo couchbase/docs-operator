@@ -397,7 +397,37 @@ backups:
       schedule: "0 3 * * 1-6"
 ----
 
-All of the provided values for this spec are described here in the xref:reference-couchbasecluster.adoc[Couchbase Cluster Configuration] documentation.
+Each entry under `backups` creates one `CouchbaseBackup` resource.
+The resource takes its name from the entry's `name` value, or from the entry's key when `name` is not set.
+Every other value in the entry becomes the resource's `spec`, so the values you can set are the fields described in the xref:resource/couchbasebackup.adoc[CouchbaseBackup Resource] reference.
+
+=== Back Up to a Cloud Store
+
+To back up to a cloud store, add an `objectStore` value to the backup entry:
+
+[source,yaml]
+----
+backups:
+  default-backup:
+    name: my-backup
+    strategy: full_incremental
+    full:
+      schedule: "0 3 * * 0"
+    incremental:
+      schedule: "0 3 * * 1-6"
+    objectStore:
+      uri: s3://my-bucket # <.>
+      secret: s3-secret # <.>
+----
+
+<.> The cloud store and bucket to back up to, set in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-uri[`couchbasebackups.spec.objectStore.uri`].
+<.> The name of the Kubernetes Secret that holds the cloud store credentials, set in xref:resource/couchbasebackup.adoc#couchbasebackups-spec-objectstore-secret[`couchbasebackups.spec.objectStore.secret`].
+
+The keys the Secret must hold depend on the cloud provider.
+For each provider's keys, and for authentication through the instance metadata API, see xref:howto-backup.adoc#backup-and-restore-to-a-cloud-store[Backup and Restore to a Cloud Store].
+
+NOTE: The `cluster.backup.s3Secret`, `cluster.backup.useIAMRole` and `cluster.backup.objectEndpoint` values set deprecated fields of the `CouchbaseCluster` resource.
+Use `backups.<name>.objectStore.secret`, `backups.<name>.objectStore.useIAM` and `backups.<name>.objectStore.endpoint` instead.
 
 == Backup Restores
 This object defines parameters and variables for automated backup restores.
@@ -420,7 +450,9 @@ backuprestores:
     logRetention: 24h
 ----
 
-All of the provided values for this spec are described here in the xref:reference-couchbasecluster.adoc[Couchbase Cluster Configuration] documentation.
+Each entry under `backuprestores` creates one `CouchbaseBackupRestore` resource, named in the same way as a backup.
+Every other value in the entry becomes the resource's `spec`, so the values you can set are the fields described in the xref:resource/couchbasebackuprestore.adoc[CouchbaseBackupRestore Resource] reference.
+To restore from a cloud store, add an `objectStore` value to the entry in the same way as for a backup.
 
 
 

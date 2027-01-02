@@ -8,7 +8,10 @@ Kubernetes is supposed to be portable so a workload can be moved seamlessly from
 There is, however, scope in Kubernetes that allows for implementations to differ in ways that are not generic.
 This page details any tasks that need to be performed before deploying the Operator on public cloud infrastructure.
 
+[#amazon-eks]
 == Amazon EKS
+
+For a complete walkthrough, from creating an EKS cluster to a running Couchbase cluster, see xref:tutorial-eks.adoc[].
 
 === Authentication
 
@@ -47,7 +50,10 @@ This will allow nodes in each cluster to talk to each other.
 Storage classes::
 The EBS volume type `io2` is recommended over `gp3` for any Storage Classes due to its performance characteristics. However, `gp3` at times could be more cost-effective and flexible in terms of storage provisioning. Follow the https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSVolumeTypes.html[official AWS user guide^] for more details on recommendations relating to large "database workloads".
 
+[#google-gke]
 == Google GKE
+
+For a complete walkthrough, from creating a GKE cluster to a running Couchbase cluster, see xref:tutorial-gke.adoc[].
 
 * The https://cloud.google.com/sdk/[Google Cloud SDK^] is installed
 
@@ -133,6 +139,7 @@ $ gcloud compute firewall-rules create my-network-allow-all-private \
 Google GKE uses proprietary authentication in order to set up your Kubernetes configuration file.
 The https://cloud.google.com/sdk/[Google Cloud SDK^] can allow you to authenticate and configure with the `gcloud auth login` command.
 
+[#authorization]
 === Authorization
 
 By default, Google GKE does not provide the necessary privileges required to deploy the Kubernetes Operator.
@@ -150,6 +157,7 @@ $ kubectl create clusterrolebinding \
 <.> The `--clusterorle` name refers to a preinstalled role provided by GKE.
 <.> The `--user` parameter is the same as your Google Cloud account name used to log in to the system.
 
+[#firewalling]
 === Firewalling
 
 By default, the GKE control plane is firewalled off from Kubernetes nodes.
@@ -158,7 +166,10 @@ You must configure firewall rules to allow the GKE control plane to connect to p
 
 For further details see the https://github.com/kubernetes/kubernetes/issues/79739[related issue^] and https://cloud.google.com/kubernetes-engine/docs/how-to/private-clusters#add_firewall_rules[how to add a firewall rule^].
 
+[#microsoft-azure]
 == Microsoft Azure
+
+For a complete walkthrough, from creating an AKS cluster to a running Couchbase cluster, see xref:tutorial-aks.adoc[].
 
 === Authentication
 

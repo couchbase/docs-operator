@@ -209,9 +209,9 @@ stringData:
         flush        1
         daemon       Off
         log_level    Warning
-        parsers_file /fluent-bit/etc/parsers-couchbase.conf# <.>
+        parsers_file /fluent-bit/etc/couchbase/parsers-couchbase.conf# <.>
     # Include audit log only
-    @include /fluent-bit/etc/couchbase/in-audit-log.conf# <.>
+    @include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf# <.>
     # Send to the standard output
     [OUTPUT]
         name  stdout
@@ -222,9 +222,9 @@ stringData:
 The `fluent-bit.conf` file is specified with a field that starts with a space and a vertical bar (`|`), followed by the contents of the https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file[_main configuration_^].
 Note that Fluent Bit is very particular about its https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/format-schema[format and schema^] -- files must all follow the same indentation.
 
-<.> `/fluent-bit/etc/parsers-couchbase.conf`: This is the path to the built-in file that contains all of the default https://docs.fluentbit.io/manual/pipeline/filters/parser[_parser configurations_^] in the Couchbase-supplied log processor image (you can view this file on https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/parsers-couchbase.conf[GitHub^]).
+<.> `/fluent-bit/etc/couchbase/parsers-couchbase.conf`: This is the path to the built-in file that contains all of the default https://docs.fluentbit.io/manual/pipeline/filters/parser[_parser configurations_^] in the Couchbase-supplied log processor image (you can view this file on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/parsers-couchbase.conf[GitHub^]).
 
-<.> `@include /fluent-bit/etc/couchbase/in-audit-log.conf`: This is the path to the built-in file that contains the https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_input[_input configuration_^] that processes just the Couchbase audit log (you can view this file on https://github.com/couchbase/couchbase-fluent-bit/blob/main/conf/couchbase/in-audit-log.conf[GitHub^]).
+<.> `@include /fluent-bit/etc/couchbase/input/in-tail-audit-log.conf`: This is the path to the built-in file that contains the https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_input[_input configuration_^] that processes just the Couchbase audit log (you can view this file on https://github.com/couchbaselabs/couchbase-fluent-bit-config/blob/main/conf/couchbase/input/in-tail-audit-log.conf[GitHub^]).
 +
 Since we want to limit the Couchbase logs being processed to just the audit log, we want to make sure that we only https://docs.fluentbit.io/manual/administration/configuring-fluent-bit/configuration-file#config_include_file-1[_include_^] the input configuration file for the audit log.
 
@@ -613,7 +613,7 @@ The following configuration will filter out any entries for the `message` key th
 ----
 
 However, the Couchbase-supplied https://hub.docker.com/r/couchbase/fluent-bit[log processor image^] provides optional support for the _second approach,_ whereby the contents of the `<ud>...</ud>` tags are hashed before the log events are forwarded to standard console output or other locations.
-This selective log redaction is currently facilitated by a https://docs.fluentbit.io/manual/pipeline/filters/lua[LUA filter^] that leverages a Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/redaction/redaction.lua[LUA script^] and a third-party https://github.com/mpeterv/sha1[SHA-1 hashing library^], both of which are included in the default log processor image.
+This selective log redaction is currently facilitated by a https://docs.fluentbit.io/manual/pipeline/filters/lua[LUA filter^] that leverages a Couchbase-supplied https://github.com/couchbase/couchbase-fluent-bit/blob/main/lua/redaction.lua[LUA script^] and a third-party https://github.com/mpeterv/sha1[SHA-1 hashing library^], both of which are included in the default log processor image.
 
 Log redaction isn't enabled by default, so we'll need to enable it by customizing the log forwarding configuration.
 The following example generates a sample message to redact using the Fluent Bit dummy plugin:

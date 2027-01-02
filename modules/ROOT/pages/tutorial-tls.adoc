@@ -19,7 +19,7 @@ First clone the repository:
 $ git clone https://github.com/OpenVPN/easy-rsa
 ----
 
-Initialize and create the CA certificate/key. You will be prompted for a private key password and the CA common name (CN), something like _Couchbase CA_ is sufficient. The CA certificate will be available as `pki/ca.crt`.
+Initialize and create the CA certificate/key. You'll be prompted for the CA common name (CN), something like _Couchbase CA_ is sufficient. The `nopass` option creates the CA private key without a password, so that `kubectl create secret tls` can load it when you create the CA secret in xref:howto-tls.adoc[Configure TLS]. The CA certificate will be available as `pki/ca.crt`.
 
 [source,console]
 ----
@@ -33,7 +33,7 @@ $ ./easyrsa init-pki
 
 [source,console]
 ----
-$ ./easyrsa build-ca
+$ ./easyrsa build-ca nopass
 ----
 
 == Creating a Couchbase Cluster Server Certificate

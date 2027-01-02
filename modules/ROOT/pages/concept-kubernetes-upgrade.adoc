@@ -36,9 +36,28 @@ If the pods belong to the same cluster, they may need to be manually failed over
 The Operator itself is a stateless application typically managed by a https://kubernetes.io/docs/concepts/workloads/controllers/deployment/[Deployment^].
 When an Operator pod is evicted, the Deployment controller will automatically recreate a replacement pod that will begin managing `CouchbaseCluster` resources in its name space.
 
+[#node-drain]
+== What Happens When a Node Is Drained
+
+Draining a Kubernetes node takes each Couchbase Server node on it out of the cluster for a time.
+For each Couchbase pod on the node:
+
+. Kubernetes evicts the pod and sends its container a `SIGTERM` signal.
+Couchbase Server 7.2.5 and later 7.2 releases, and 7.6.0 and later, shut down gracefully when they receive it.
+The Operator gives every Couchbase pod a termination grace period of 1200 seconds (20 minutes) to finish shutting down.
+. Kubernetes does not notify the Operator of the eviction.
+From the moment the pod stops until Couchbase Server fails the node over, the data and indexes that node serves are unavailable to applications.
+. Couchbase Server fails the node over once the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-cluster-autofailovertimeout[`couchbaseclusters.spec.cluster.autoFailoverTimeout`] period has passed, and the replicas on the other nodes take over.
+. The Operator recovers the failed-over node and rebalances the cluster, as described in <<manual-upgrade>>.
+
+To keep every Couchbase Server node in service while the Kubernetes nodes are upgraded, move the Couchbase pods off each Kubernetes node before you drain it, as described in <<move-pods>>.
+
 == Preparation for Upgrade
 
 Before beginning an upgrade to your Kubernetes cluster, review the following considerations and prerequisites:
+
+* For production clusters, plan to move the Couchbase pods to Kubernetes nodes that are already upgraded before you drain the old ones, as described in <<move-pods>>.
+This keeps each Couchbase Server node in service while the Kubernetes nodes are upgraded.
 
 * Because an eviction deletes a pod, ensure that the Couchbase cluster is scaled correctly so that it can handle the increased load of having a pod down while a new pod is balanced into the cluster.
 
@@ -61,23 +80,93 @@ There are two supported methods for upgrading a Kubernetes cluster: Automatic an
 
 To prevent downtime or a data loss scenario, the Operator provides controls for how automated Kubernetes upgrades proceed.
 
-A `PodDisruptionBudget` is created for each `CouchbaseCluster` resource created.
+By default, the Operator creates one `PodDisruptionBudget`, named `<cluster-name>-pdb`, for each `CouchbaseCluster` resource.
 The `PodDisruptionBudget` specifies that at least the cluster size minus one node (N-1) be ready at any time.
 This constraint allows, at most, one node to be evicted at a time.
 As a result, it's recommended that to support an automatic Kubernetes upgrade, the cluster be deployed with anti-affinity enabled to guarantee only a single eviction at a time.
 
+When xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-perserviceclasspdb[`couchbaseclusters.spec.perServiceClassPDB`] is `true`, the Operator creates one `PodDisruptionBudget` for each server class instead, named `<cluster-name>-<server-class>-pdb`.
+Each specifies that at least the size of the server class minus 1 be ready at any time, so 1 node from each server class can be evicted at the same time.
+
 To ensure Couchbase Server nodes report that they are ready once they are added to the cluster and balanced in, the Kubernetes Pods are created with a https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-readiness-gate[readiness gate^].
 The readiness gate is only set once all of the Couchbase Server nodes are balanced into the cluster and the cluster is in a stable condition that can tolerate the loss of a Pod without losing data.
+Until then, the `PodDisruptionBudget` holds back the next eviction, so an automatic upgrade drains Couchbase Server nodes 1 at a time and waits for the cluster to recover in between.
 
+==== Managed Kubernetes Services
+
+Managed Kubernetes services set their own limit on how long a node upgrade waits for pods to leave a node.
+When that limit expires, some services evict the remaining pods even though the `PodDisruptionBudget` still blocks the eviction.
+A second Couchbase Server node can then go down before the cluster has recovered from the first.
+
+To avoid this, do either of the following:
+
+* Move the Couchbase pods to upgraded Kubernetes nodes before the node upgrade starts, as described in <<move-pods>>.
+* Where your provider lets you set the drain timeout, set it long enough for the Operator to recover and rebalance the cluster after each drained node.
+
+For the node upgrade behavior and settings of your provider, see:
+
+* https://cloud.google.com/kubernetes-engine/docs/concepts/node-pool-upgrade-strategies[Google Kubernetes Engine: Node pool upgrade strategies^]
+* https://docs.aws.amazon.com/eks/latest/userguide/managed-node-update-behavior.html[Amazon Elastic Kubernetes Service: Managed node update behavior^]
+* https://learn.microsoft.com/en-us/azure/aks/upgrade-aks-node-pools-rolling[Azure Kubernetes Service: Configure rolling upgrades for node pools^]
+
+[#manual-upgrade]
 === Manual Upgrade
 
-When you drain a Kubernetes node containing a Couchbase pod, the following sequence of events will occur:
+When you drain a Kubernetes node containing a Couchbase pod, the following sequence of events occurs:
 
-* The Operator will detect that a cluster member is down.
+. You cordon and drain the Kubernetes node, for example with `kubectl drain <node-name> --ignore-daemonsets`.
+. Kubernetes evicts the Couchbase pod, and Couchbase Server on it shuts down.
+. Once the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-cluster-autofailovertimeout[`autoFailoverTimeout`] period has passed, Couchbase Server fails the node over.
+The Operator detects that a cluster member is down.
 You should monitor this via the xref:howto-manage-operator-logging.adoc[Operator logs] or xref:howto-ui.adoc[Couchbase Web Console].
+. After the failover, the Operator recovers the node:
+** If the pod's xref:concept-persistent-volumes.adoc[persistent volumes] are healthy, the Operator recreates the pod with the same name and volumes on another Kubernetes node and adds it back to the cluster, using delta recovery for Data Service nodes.
+** Otherwise, the Operator removes the node from the cluster and creates a new pod to restore the server class size.
+. The Operator rebalances the cluster to redistribute data and restore redundancy.
 
-* The Couchbase pod will be failed over and the Operator will create a replacement pod in order to restore server class sizing.
+The Operator creates the replacement pod after the failover, so the Couchbase cluster runs a node short until the rebalance completes.
+Make sure that the Kubernetes cluster has room to schedule the replacement pod.
 
-* The Operator will initiate a rebalance to redistribute data across the cluster and restore redundancy constraints.
+Wait for the rebalance to complete before you drain and upgrade another Kubernetes node containing a Couchbase pod belonging to the same Couchbase cluster.
 
-Only when the rebalance is successfully complete can you safely drain and upgrade another Kubernetes node containing a Couchbase pod belonging to the same Couchbase cluster.
+[#move-pods]
+== Moving Couchbase Pods Before Draining a Node
+
+For production clusters, move the Couchbase pods off a Kubernetes node before you drain it.
+The Operator then moves each Couchbase Server node in a controlled way, and the node stays in service until its data has moved.
+This approach requires Operator 2.7 or later.
+
+To move the Couchbase pods:
+
+. Add Kubernetes nodes at the new Kubernetes version, for example a new node pool, with capacity for the Couchbase pods.
+. Cordon each Kubernetes node you want to upgrade, so that no new pods are scheduled on it:
++
+[source,console]
+----
+kubectl cordon <node-name>
+----
+. Annotate each Couchbase pod on the cordoned nodes with `cao.couchbase.com/reschedule=true`:
++
+[source,console]
+----
+kubectl annotate pod <pod-name> cao.couchbase.com/reschedule=true
+----
+. Wait for the Operator to move the annotated pods.
+The Operator moves as many pods at a time as the xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-rollingupgrade[`couchbaseclusters.spec.rollingUpgrade`] settings allow, 1 pod at a time by default.
+It moves each pod in either of these ways:
+** When xref:resource/couchbasecluster.adoc#couchbaseclusters-spec-upgradeprocess[`couchbaseclusters.spec.upgradeProcess`] is `InPlaceUpgrade` and the pod's volumes can be attached on another Kubernetes node, the Operator fails the node over gracefully, recreates the pod on another Kubernetes node with the same volumes, and adds it back with delta recovery.
+** Otherwise, for example for pods that use xref:concept-persistent-volumes.adoc#local-persistent-volumes[local persistent volumes], the Operator creates a new pod, swap rebalances it in, and deletes the old pod.
+. When no Couchbase pods remain on the cordoned nodes, drain and upgrade or remove them.
+
+For more about the annotation, see xref:reference-annotations.adoc#pod-rescheduling[Pod Rescheduling].
+
+=== Automated Pod Rescheduling with the Eviction Reschedule Hook
+
+To apply the annotation automatically when a node is drained, use the open source Eviction Reschedule Hook.
+The hook is a Kubernetes webhook that you deploy separately from the Operator.
+When `kubectl drain` evicts a Couchbase pod, the hook applies the `cao.couchbase.com/reschedule` annotation to it, and the Operator moves the pod in the same way before Kubernetes terminates it.
+The hook handles evictions that come from draining a node, rather than eviction requests made directly against a pod.
+
+For setup instructions and architecture, see the link:https://www.couchbase.com/blog/node-drains-webhook-pod-removal/[Rethinking Node Drains: A Webhook Based Approach to Graceful Pod Removal^] blog post.
+
+Use the Eviction Reschedule Hook in production environments where node maintenance is frequent or unpredictable.
