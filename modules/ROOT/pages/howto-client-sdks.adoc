@@ -10,6 +10,7 @@ The operator is only concerned with cluster life cycle and high availability.
 Configuration and use of a client SDK is available in xref:server:sdk:overview.adoc[language specific documentation].
 All client SDKs share a common connection string format; used by the SDK to connect to the Couchbase cluster and discover nodes.
 This how-to documents how to calculate the required connection string based on your chosen xref:concept-couchbase-networking.adoc[network architecture].
+For more information about schemes, parameters, and the addresses that each client uses, see xref:server:guides:connection-strings.adoc[Connection Strings and Network Addresses].
 
 [NOTE]
 ====
