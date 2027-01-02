@@ -1,5 +1,5 @@
 = Encryption At Rest
-:description: Understand encryption at rest in Couchbase Server and how to configure it using the Autonomous Operator.
+:description: Understand encryption at rest in Couchbase Server and how to configure it using the Operator.
 
 [abstract]
 {description}
@@ -88,7 +88,7 @@ By default, keys can encrypt anything. Restricting usage improves security throu
 
 == How to Enable Encryption At Rest
 
-Enabling encryption at rest with the Autonomous Operator involves three main steps:
+Enabling encryption at rest with the Operator involves three main steps:
 
 === Step 1: Enable Encryption Management
 

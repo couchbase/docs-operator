@@ -1,7 +1,7 @@
 = Couchbase User RBAC
 
 [abstract]
-The Couchbase Kubernetes Operator manages Couchbase Role-Based Access Control (RBAC) for the authorization of administrative users and groups.
+The {product-name} manages Couchbase Role-Based Access Control (RBAC) for the authorization of administrative users and groups.
 
 == Overview
 

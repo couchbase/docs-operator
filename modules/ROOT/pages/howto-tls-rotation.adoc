@@ -40,7 +40,7 @@ certificate cannot be verified: x509: certificate signed by unknown authority
 ====
 Certificate rotation is fully supported when using client certificate authentication.
 All certificate rotation occurs over TLS, however due to technical reasons, the rotation of expired certificates must occur over plain text.
-However when rotating either expired or non-expired certificates, the private keys are never exposed by the Couchbase Operator over the wire since private keys are securely mounted on Couchbase Server pods by Kubernetes.
+However when rotating either expired or non-expired certificates, the private keys are never exposed by the Operator over the wire since private keys are securely mounted on Couchbase Server pods by Kubernetes.
 ====
 
 == Replacing Server Certificates
@@ -201,7 +201,7 @@ In the unlikely event something does go wrong, don't restart anything, it may ma
 == Replacing expired Certificates
 
 In the event of server certificate or root CA expiry, TLS rotation and replacement can be performed according to the previous sections in order to restore secure connectivity to Couchbase Server Pods.
-When the Couchbase Operator has detected the expiration of Couchbase Server certificates or any of the root CAs, the Couchbase cluster resource will raise the `ClientTLSInvalid` event:
+When the Operator has detected the expiration of Couchbase Server certificates or any of the root CAs, the Couchbase cluster resource will raise the `ClientTLSInvalid` event:
 
 [source,console]
 ----

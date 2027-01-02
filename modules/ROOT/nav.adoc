@@ -1,6 +1,7 @@
 .Introduction
 * xref:overview.adoc[Introduction]
 * xref:whats-new.adoc[What's New?]
+
 .Getting Started
 * xref:best-practices.adoc[Guidelines and Best Practices]
 * xref:prerequisite-and-setup.adoc[Prerequisites and System Requirements]
@@ -47,7 +48,6 @@
   *** xref:concept-migration.adoc[Cluster Migration]
  ** Networking
   *** xref:concept-couchbase-networking.adoc[Couchbase Networking]
-  *** xref:concept-cloud-native-gateway.adoc[Cloud Native Gateway]
  ** TLS
   *** xref:concept-tls.adoc[Couchbase TLS]
  ** Topology

@@ -10,7 +10,7 @@ Automated backup is enabled in the xref:resource/couchbasecluster.adoc[`Couchbas
 When backup is enabled, the Kubernetes Operator defaults to a Couchbase-supplied https://hub.docker.com/r/couchbase/operator-backup[`operator-backup`^] container image that contains xref:server:backup-restore:cbbackupmgr.adoc[`cbbackupmgr`].
 
 Once automated backup is enabled, individual backup policies can be configured using xref:resource/couchbasebackup.adoc[`CouchbaseBackup`] resources, which define things like _schedule_ and _backup strategy_.
-Each xref:resource/couchbasebackup.adoc[`CouchbaseBackup`] resource creates one or two Kubernetes https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/[`CronJob`^] resources that will spawn backup jobs according to the given Cron schedule(s).
+Unless you configure it for <<snapshot-backups,snapshot backups>>, each xref:resource/couchbasebackup.adoc[`CouchbaseBackup`] resource creates one or two Kubernetes https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/[`CronJob`^] resources that will spawn backup jobs according to the given Cron schedule(s).
 These backup jobs execute a helper script to perform logging and cleanup, as well as launch the xref:server:backup-restore:cbbackupmgr.adoc[`cbbackupmgr`] utility to perform backup and restore.
 
 For information on configuring automated backup and restore, refer to xref:howto-backup.adoc[].
@@ -65,6 +65,65 @@ The xref:server:backup-restore:cbbackupmgr.adoc[`cbbackupmgr`] tool _does not_ s
 If your Couchbase cluster is using mandatory client certificate authentication, the Kubernetes Operator, in an effort to keep the backup from failing, will downgrade the connection between the backup Pod and the cluster to _plain text_.
 In both server-side TLS and optional client certificate authentication modes of operation, the backup will occur over TLS, using basic HTTP authentication.
 ====
+
+[#snapshot-backups]
+== Snapshot Backups
+
+A snapshot backup captures the persistent volumes of every Couchbase Server pod with Kubernetes https://kubernetes.io/docs/concepts/storage/volume-snapshots/[volume snapshots^].
+Your storage provider's Container Storage Interface (CSI) driver takes the snapshots, so the Operator does not read the data out through `cbbackupmgr` or create backup pods.
+
+Use a snapshot backup when you have a large dataset and want to back up and restore the whole cluster quickly.
+Use an archive backup, which `cbbackupmgr` creates, when you want to store backups in a cloud object store or choose which data to restore.
+
+.Archive and snapshot backups
+[cols="1,2,2",options="header"]
+|===
+| | Archive backup | Snapshot backup
+
+| How it works
+| A backup pod reads the data with `cbbackupmgr`
+| The CSI driver takes a snapshot of each volume
+
+| What you can restore
+| All of the data, or the buckets, scopes, and collections that you choose
+| The whole cluster
+
+| Where you restore to
+| A running cluster
+| A hibernated cluster, new or existing
+
+| Where the backup is stored
+| A persistent volume, or a cloud object store
+| Your storage provider's snapshot storage
+|===
+
+=== How the Operator Checks a Snapshot Backup
+
+Each time a snapshot backup is due, the Operator creates a xref:resource/couchbasesnapshotbackuprun.adoc[`CouchbaseSnapshotBackupRun`] resource to record it.
+The Operator starts a run when every pod is ready and the cluster is balanced.
+If the cluster is rebalancing, the Operator waits until the rebalance finishes.
+
+The Operator captures the volumes at slightly different times, unless you use group snapshots.
+The Operator marks a run `Complete`, and ready to restore, after it confirms that:
+
+* The time between the first and last snapshot is no more than xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-maxskew[`couchbasebackups.spec.snapshotBackup.maxSkew`].
+* The cluster did not change during the capture.
+For example, no node failed over and no bucket was created or deleted.
+* Every snapshot is ready to use.
+
+Otherwise, the Operator marks the run `Invalid` and tries again, up to xref:resource/couchbasebackup.adoc#couchbasebackups-spec-snapshotbackup-maxretries[`couchbasebackups.spec.snapshotBackup.maxRetries`] times.
+
+=== How Long Snapshots Are Kept
+
+Each run owns its volume snapshots.
+When a run is deleted, its snapshots are deleted too.
+To free the storage at the same time, set `deletionPolicy: Delete` in your `VolumeSnapshotClass`.
+
+The Operator deletes runs that are older than xref:resource/couchbasebackup.adoc#couchbasebackups-spec-backupretention[`couchbasebackups.spec.backupRetention`], and always keeps the most recent `Complete` run.
+If you delete the `CouchbaseBackup` resource, its runs stay and follow the same retention period while the cluster exists and automated backup is enabled.
+If you delete the cluster, its runs and snapshots stay until you delete them.
+
+For the steps to set up and restore snapshot backups, see xref:howto-backup.adoc#snapshot-backup-and-restore[Snapshot Backup and Restore].
 
 == Additional Resources
 

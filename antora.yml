@@ -3,5 +3,8 @@ title: Kubernetes Operator
 version: '2.10'
 prerelease: false
 start_page: ROOT:overview.adoc
+asciidoc:
+  attributes:
+    product-name: Couchbase Kubernetes Operator
 nav:
 - modules/ROOT/nav.adoc

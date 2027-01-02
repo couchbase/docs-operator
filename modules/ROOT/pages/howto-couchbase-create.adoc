@@ -5,7 +5,7 @@ include::partial$constants.adoc[]
 
 == Prerequisites
 
-Before you attempt to deploy a Couchbase Server cluster with the Couchbase Kubernetes Operator, ensure that you have done the following:
+Before you attempt to deploy a Couchbase Server cluster with the {product-name}, ensure that you have done the following:
 
 * You have reviewed the xref:prerequisite-and-setup.adoc[prerequisites]
 * You have downloaded the https://www.couchbase.com/downloads[Kubernetes Operator package^]

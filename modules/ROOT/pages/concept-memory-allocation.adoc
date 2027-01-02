@@ -187,7 +187,7 @@ Modification of memory allocation will cause an upgrade of the affected pods.
 [IMPORTANT]
 ====
 It is dangerous to change both a memory quota and the resource request at the same time.
-Changing both parameters, the resource request and a quota to take advantage of the new request, at the same time could potentially lead to the Couchbase Kubernetes Operator performing a swap/rebalance of all nodes in the cluster.
+Changing both parameters, the resource request and a quota to take advantage of the new request, at the same time could potentially lead to the {product-name} performing a swap/rebalance of all nodes in the cluster.
 This is due to the order in which these changes may be applied.
 If the quota modification gets applied before the new resource request, the memory will not be available for the pod, precipitating operator to create a new pod.
 To prevent this, change the resource request first, then apply the quota modification.

@@ -137,7 +137,7 @@ Each network plugin may have its own way of configuring the network policy or us
 For the purposes of this documentation we only reference the default Kubernetes configuration to allow it to be reused or translated to the specific implementation required.
 
 For more secure deployments, the typical approach is to have a https://kubernetes.io/docs/concepts/services-networking/network-policies/#default-deny-all-ingress-and-all-egress-traffic[deny-all traffic that is not approved^] within a namespace.
-If this is the case then the following rules need to be implemented to allow Couchbase Server and Couchbase Kubernetes Operator to correctly function.
+If this is the case then the following rules need to be implemented to allow Couchbase Server and {product-name} to correctly function.
 
 .Network Policy Rules
 * DNS resolution must be possible, typically by enabling port 53 traffic although this can be constrained to the DNS deployment namespace and/or pods as required.
@@ -152,7 +152,7 @@ If this is the case then the following rules need to be implemented to allow Cou
 * SDKs require traffic to be allowed from their location to the Couchbase Server pods, primarily they use ports 8091/18091 and 11210/11207 for bootstrapping.
 ** This will be specific to the SDK used but each SDK has a https://docs.couchbase.com/go-sdk/current/howtos/managing-connections.html[managing connections] page.
 
-The recommendation would be deploy Couchbase Server and Couchbase Kubernetes Operator within a dedicated namespace and allow internal traffic within it.
+The recommendation would be deploy Couchbase Server and {product-name} within a dedicated namespace and allow internal traffic within it.
 The limited external ingress and egress required can then be added as well.
 It may be good to start with this approach and then lock it down as required or to aid with debugging any issues found.
 

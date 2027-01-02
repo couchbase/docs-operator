@@ -15,7 +15,7 @@ For this purpose, Couchbase supplies a default https://hub.docker.com/r/couchbas
 
 The sections on this page describe how to enable and configure log forwarding using the Couchbase-supplied log processor image.
 
-NOTE: The Couchbase-supplied log processor container image is only supported on Kubernetes platforms in conjunction with the Couchbase Kubernetes Operator.
+NOTE: The Couchbase-supplied log processor container image is only supported on Kubernetes platforms in conjunction with the {product-name}.
 
 NOTE: Log forwarding requires that logs be written to a persistent volume (i.e. the Couchbase deployment's `default` or `logs` volumes are backed by xref:best-practices.adoc#storage[persistent storage]).
 Fully-ephemeral clusters are not supported by this feature.

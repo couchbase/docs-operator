@@ -2,7 +2,7 @@
 :HorizontalPodAutoscaler: pass:q[https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.25/#horizontalpodautoscaler-v2-autoscaling[`HorizontalPodAutoscaler`^]]
 
 [abstract]
-Recommended best practices, derived from tested performance metrics, for configuring Couchbase cluster auto-scaling using the Couchbase Kubernetes Operator.
+Recommended best practices, derived from tested performance metrics, for configuring Couchbase cluster auto-scaling using the {product-name}.
 
 == How to Use This Page
 

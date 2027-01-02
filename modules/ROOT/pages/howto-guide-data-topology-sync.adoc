@@ -1,5 +1,5 @@
 = How-to Guide: Data Topology Synchronization
-:description: A how-to guide on data topology synchronization with Couchbase Kubernetes Operator.
+:description: A how-to guide on data topology synchronization with {product-name}.
 
 [abstract]
 {description}
@@ -10,7 +10,7 @@ In the following guide, we'll show you how to discover the configuration of a Co
 
 == Prerequisites
 
-* If you are new to Couchbase Kubernetes Operator (CAO), refer to the xref:overview.adoc[Kubernetes Operator Introduction]
+* If you are new to {product-name}, refer to the xref:overview.adoc[Kubernetes Operator Introduction]
 
 * Couchbase Scopes and Collections was added in Version 7.0.
 Refer to the xref:concept-scopes-and-collections.adoc[Couchbase Scopes and Collections] page to learn more about these.

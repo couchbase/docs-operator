@@ -11,7 +11,7 @@ This tutorial provides guidance on how to diagnose and troubleshoot problems wit
 
 When troubleshooting, it is important to rule out Kubernetes itself as the root cause of the problem you are experiencing.
 See the link:https://kubernetes.io/docs/tasks/debug-application-cluster/troubleshooting/[Kubernetes Troubleshooting guide^] for information about debugging applications within a Kubernetes cluster.
-For troubleshooting a Couchbase Server deployment using the Couchbase operator, please refer to our xref:operator::logs-troubleshooting.adoc[guide].
+For troubleshooting a Couchbase Server deployment using the Operator, please refer to our xref:operator::logs-troubleshooting.adoc[guide].
 
 === Prerequisites
 
@@ -183,7 +183,7 @@ $ kubectl rollout undo  deployment sync-gateway
 
 == Upgrading the Kubernetes Cluster
 
-Refer to the following xref:operator::upgrading-kubernetes.adoc[Couchbase Operator guide] for a discussion about upgrading the Kubernetes cluster for the Couchbase deployment.
+Refer to the following xref:operator::upgrading-kubernetes.adoc[Operator guide] for a discussion about upgrading the Kubernetes cluster for the Couchbase deployment.
 
 == Further Reading
 
